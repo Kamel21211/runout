@@ -1,0 +1,15 @@
+# Personal listening history and account token. Never commit.
+data/
+backup*/
+*.db
+*.db-shm
+*.db-wal
+
+# Build output
+Runout.exe
+target/
+src-tauri/gen/
+dist/
+
+# Local tool settings
+.claude/

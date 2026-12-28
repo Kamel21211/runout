@@ -1,0 +1,41 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    env:
+      # Self-contained exe: no Visual C++ runtime needed on the user's PC.
+      RUSTFLAGS: -C target-feature=+crt-static
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup default stable
+      - run: cargo test --locked
+        working-directory: src-tauri
+      - run: cargo build --release --locked
+        working-directory: src-tauri
+      - name: Package
+        run: |
+          New-Item -ItemType Directory dist/Runout, dist/Runout/licences | Out-Null
+          Copy-Item src-tauri/target/release/runout.exe dist/Runout/Runout.exe
+          Copy-Item install.ps1, LICENSE, README.md dist/Runout
+          Copy-Item ui/fonts/OFL-*.txt dist/Runout/licences
+          Compress-Archive dist/Runout/* dist/Runout-windows-x64.zip
+          $hash = (Get-FileHash dist/Runout-windows-x64.zip -Algorithm SHA256).Hash.ToLower()
+          "$hash  Runout-windows-x64.zip" | Set-Content dist/SHA256.txt
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create $env:GITHUB_REF_NAME dist/Runout-windows-x64.zip dist/SHA256.txt
+          --title "Runout $env:GITHUB_REF_NAME"
+          --notes "Download Runout-windows-x64.zip, extract it and run Runout.exe. The app is not code-signed: choose More info, then Run anyway. Tutorial: https://kamel21211.github.io/runout/tutorial.html"

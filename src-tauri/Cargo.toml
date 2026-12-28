@@ -1,0 +1,28 @@
+[package]
+name = "runout"
+version = "1.0.0"
+edition = "2021"
+
+[build-dependencies]
+tauri-build = "2"
+
+[dependencies]
+tauri = { version = "2", features = ["custom-protocol", "tray-icon"] }
+tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"
+tauri-plugin-autostart = "2"
+tauri-plugin-single-instance = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+anyhow = "1"
+ureq = "3"
+rusqlite = { version = "0.44.0", features = ["bundled"] }
+chrono = "0.4.46"
+zip = { version = "9", default-features = false, features = ["deflate"] }
+windows = { version = "0.101.0", features = ["Media_Control", "Storage_Streams", "Foundation"] }
+image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
+base64 = "0.23.1"
+
+[profile.release]
+strip = true
+lto = "thin"

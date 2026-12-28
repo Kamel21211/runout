@@ -1,0 +1,32 @@
+@font-face { font-family: Anybody; src: url(fonts/anybody.ttf); font-weight: 100 900; font-stretch: 50% 150%; font-display: swap; }
+@font-face { font-family: Azeret; src: url(fonts/azeret.ttf); font-weight: 100 900; font-display: swap; }
+:root { --field: #1f2bc4; --ink: #0b1160; --bone: #f2efe6; --orange: #ff5b2e; --gap: clamp(20px, 5vw, 64px); }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--field); color: var(--bone); font: 15px/1.6 Azeret, monospace; }
+a { color: inherit; text-underline-offset: 3px; }
+a:focus-visible { outline: 3px solid var(--orange); outline-offset: 3px; }
+img { max-width: 100%; height: auto; display: block; }
+header, main, section, footer { padding-inline: var(--gap); }
+header { display: flex; flex-wrap: wrap; gap: 20px; justify-content: space-between; align-items: center; padding-block: 20px; }
+nav { display: flex; gap: 22px; }
+h1, h2, .mark { font-family: Anybody, sans-serif; line-height: 1.02; }
+.mark { font-size: 30px; font-weight: 800; font-stretch: 140%; text-decoration: none; }
+h1 { font-size: clamp(46px, 10vw, 140px); font-weight: 900; font-stretch: 62%; margin: 0 0 24px; }
+h2 { font-size: clamp(28px, 4vw, 48px); font-weight: 800; font-stretch: 75%; margin: 0 0 18px; }
+.lead { font-size: 18px; max-width: 60ch; }
+.buttons { display: flex; flex-wrap: wrap; gap: 14px; margin: 30px 0; }
+.button { padding: 14px 22px; border: 1px solid var(--bone); text-decoration: none; }
+.button.main { background: var(--orange); border-color: var(--orange); color: var(--ink); font-weight: 700; }
+section { padding-block: clamp(36px, 7vw, 88px); }
+.bone { background: var(--bone); color: var(--ink); }
+.features { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 34px; padding: 0; margin: 0; list-style: none; }
+.features b { display: block; font-family: Anybody, sans-serif; font-size: 22px; font-stretch: 120%; }
+.shots { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(460px, 100%), 1fr)); gap: 24px; }
+figure { margin: 0; }
+footer { padding-block: 34px; }
+.prose { max-width: 900px; padding-bottom: 80px; }
+.prose h1 { font-size: clamp(46px, 8vw, 90px); }
+.prose h2 { margin-top: 48px; }
+.prose pre { background: var(--ink); padding: 16px; overflow-x: auto; }
+.prose table { border-collapse: collapse; width: 100%; }
+.prose th, .prose td { border-bottom: 1px solid #ffffff44; padding: 8px 10px 8px 0; text-align: left; }

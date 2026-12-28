@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ page.title }}</title>
+  <meta name="description" content="{{ page.description }}">
+  <link rel="canonical" href="{{ page.url | absolute_url }}">
+  <link rel="stylesheet" href="{{ '/site.css' | relative_url }}">
+</head>
+<body>
+  <header><a class="mark" href="{{ '/' | relative_url }}">runout</a>
+    <nav><a href="https://github.com/Kamel21211/runout">GitHub</a><a href="https://github.com/Kamel21211/runout/releases/latest">Download</a></nav>
+  </header>
+  <main class="prose">{{ content }}</main>
+</body>
+</html>

@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Runout</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="mark">runout</div>
+    <nav class="tabs" id="tabs" aria-label="Pages">
+      <button type="button" data-go="now" aria-current="page">Now</button>
+      <button type="button" data-go="timeline">Timeline</button>
+      <button type="button" data-go="top">Most played</button>
+      <button type="button" data-go="years">Long run</button>
+      <button type="button" data-go="ledger">Ledger</button>
+      <button type="button" data-go="sources">Sources</button>
+    </nav>
+    <p id="status" class="status" role="status">Starting…</p>
+  </header>
+
+  <main>
+    <div class="page" data-page="now">
+    <section id="now" class="now idle" aria-label="Playing now">
+      <img id="art" alt="" hidden>
+      <div class="now-text">
+        <small id="now-where"></small>
+        <h2 id="now-track">Nothing playing</h2>
+        <p id="now-artist">Press play in Spotify on this PC and it shows up here within a second.</p>
+        <div class="progress"><i id="progress"></i></div>
+      </div>
+      <div class="now-clock"><b id="position">0:00</b><span id="clock-note"></span></div>
+    </section>
+
+    <p id="first-run" class="first-run" hidden>New here? Play a song in Spotify, or <button type="button" class="link" id="first-sources">bring in your history from Sources</button>.</p>
+
+    <section class="hero" aria-label="All time listening">
+      <div class="hero-number"><span id="minutes">0</span></div>
+      <div class="hero-caption">
+        <p>minutes of music<br><span id="since">counting starts with your first song</span></p>
+        <p class="seconds" id="seconds" aria-hidden="true">+00s</p>
+      </div>
+      <dl class="facts" id="facts"></dl>
+    </section>
+    </div>
+    <div class="page" data-page="timeline" hidden>
+    <section aria-labelledby="strip-title">
+      <div class="head">
+        <h2 id="strip-title">Every play, at the hour it happened</h2>
+        <div class="seg" id="strip-range" role="group" aria-label="Days shown">
+          <button type="button" data-days="14" aria-pressed="true">2 weeks</button>
+          <button type="button" data-days="60" aria-pressed="false">2 months</button>
+          <button type="button" data-days="365" aria-pressed="false">Year</button>
+        </div>
+      </div>
+      <div class="strip-wrap">
+        <canvas id="strip" aria-label="Timeline of plays by day and hour"></canvas>
+        <div id="tip" class="tip" hidden></div>
+      </div>
+    </section>
+    </div>
+    <div class="page" data-page="top" hidden>
+    <section aria-labelledby="top-title">
+      <div class="head">
+        <h2 id="top-title">What you played most</h2>
+        <div class="seg" id="range" role="group" aria-label="Period">
+          <button type="button" data-days="7" aria-pressed="false">7 days</button>
+          <button type="button" data-days="28" aria-pressed="false">28 days</button>
+          <button type="button" data-days="365" aria-pressed="false">Year</button>
+          <button type="button" data-days="" aria-pressed="true">All time</button>
+        </div>
+      </div>
+      <p class="range-line" id="range-line"></p>
+      <ol class="artists" id="artists"></ol>
+      <div class="pair">
+        <div><h3>Songs</h3><ol class="ranked" id="tracks"></ol></div>
+        <div><h3>Albums</h3><ol class="ranked" id="albums"></ol></div>
+      </div>
+    </section>
+    </div>
+    <div class="page" data-page="years" hidden>
+    <section aria-labelledby="long-title">
+      <div class="head"><h2 id="long-title">The long run</h2></div>
+      <div class="bars tall" id="months"></div>
+      <table class="years"><thead><tr><th>Year</th><th>Minutes</th><th>Songs played</th></tr></thead><tbody id="years"></tbody></table>
+    </section>
+    </div>
+    <div class="page" data-page="ledger" hidden>
+    <section aria-labelledby="ledger-title">
+      <div class="head">
+        <h2 id="ledger-title">The ledger</h2>
+        <input type="search" id="search" placeholder="Find a song, artist or album" aria-label="Search history">
+      </div>
+      <table class="ledger"><thead><tr><th>When</th><th>Song</th><th>Artist</th><th>Album</th><th>Heard</th></tr></thead><tbody id="ledger"></tbody></table>
+      <p class="ledger-foot"><span id="ledger-count"></span> <button id="more" type="button" hidden>Show more</button></p>
+    </section>
+    </div>
+    <div class="page" data-page="sources" hidden>
+    <section aria-labelledby="sources-title">
+      <div class="head">
+        <h2 id="sources-title">Where your history comes from</h2>
+        <div class="actions">
+          <label class="toggle"><input type="checkbox" id="autostart"> Start with Windows</label>
+          <button id="import-btn" type="button">Add Spotify files</button>
+        </div>
+      </div>
+      <div class="notes">
+      <p>Closing the window keeps Runout counting from the tray. Your history is stored only on this PC.</p>
+      <p id="synced-line" hidden><span id="synced-text"></span> Minutes for synced plays are estimated from song length. <button type="button" class="link" id="disconnect">Disconnect ListenBrainz</button></p>
+    </div>
+    </section>
+
+    <section id="phone" class="panel" hidden>
+      <div>
+        <h2>Hear your phone too</h2>
+        <p>ListenBrainz is free and records what you play in Spotify on every device, even while this PC is off. Runout catches up each time you open it.</p>
+        <p><b>Your listening history there is public.</b> It starts the day you connect.</p>
+      </div>
+      <ol>
+        <li><button type="button" class="link" data-url="https://listenbrainz.org/login/">Create a ListenBrainz account</button> and verify your email.</li>
+        <li><button type="button" class="link" data-url="https://listenbrainz.org/settings/music-services/details/">Connect Spotify</button> and choose to record your listening history.</li>
+        <li><button type="button" class="link" data-url="https://listenbrainz.org/settings/">Copy your user token</button> and paste it here.</li>
+      </ol>
+      <form id="sync-form">
+        <label>ListenBrainz user token <input id="sync-token" type="password" autocomplete="off" spellcheck="false" required></label>
+        <button type="submit">Connect</button>
+        <p id="sync-error" class="form-error" role="alert"></p>
+      </form>
+    </section>
+
+    <section id="backfill" class="backfill" hidden>
+      <h2>Your past years are still at Spotify</h2>
+      <ol>
+        <li>Open Spotify’s privacy page, tick <b>Extended streaming history</b> and request it.</li>
+        <li>Confirm the email Spotify sends. The files can take up to 30 days to arrive.</li>
+        <li>Leave the ZIP in Downloads. Runout reads it by itself.</li>
+      </ol>
+      <div>
+        <button id="privacy-btn" type="button">Open privacy page</button>
+        <button id="requested-btn" type="button">I’ve requested it</button>
+        <p>The files hold exact minutes for every play you ever made.</p>
+      </div>
+    </section>
+    </div>
+  </main>
+
+  <div id="drop" class="drop" hidden>Drop your Spotify files</div>
+  <script src="strip.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

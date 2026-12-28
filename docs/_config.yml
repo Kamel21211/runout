@@ -1,0 +1,6 @@
+title: Runout
+description: Free, open source Spotify listening history tracker for Windows.
+url: https://kamel21211.github.io
+baseurl: /runout
+plugins:
+  - jekyll-sitemap

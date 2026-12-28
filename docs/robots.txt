@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://kamel21211.github.io/runout/sitemap.xml
