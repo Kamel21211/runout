@@ -5,13 +5,13 @@
 ### Your whole Spotify history, counted live. Free, open source, no paywall.
 
 Minutes, plays, streaks, top artists, songs and albums, and every single play on a timeline.<br>
-A small Windows app that keeps your history on your own PC.
+A small app for Windows, macOS and Linux that keeps your history on your own computer.
 
 [**⬇ Download the latest version**](https://github.com/Kamel21211/runout/releases/latest) · [Website](https://kamel21211.github.io/runout/) · [Tutorial](docs/tutorial.md) · [♥ Donate](https://github.com/sponsors/Kamel21211)
 
-![Runout showing the song playing now above the lifetime minutes counter](docs/img/now.png)
+![Runout showing a paused song above 183,500 lifetime minutes](docs/img/hero.png)
 
-<sub>Screenshots use invented artists and songs.</sub>
+<sub>A real history in Runout. The screenshots further down use sample data.</sub>
 
 </div>
 
@@ -33,20 +33,32 @@ A small Windows app that keeps your history on your own PC.
 | **Most played** | Top artists, songs and albums for 7 days, 28 days, a year or all time |
 | **Long run** | Minutes month by month, and a table by year |
 | **Ledger** | Every play, searchable by song, artist or album |
-| **Sources** | Spotify file import, ListenBrainz sync, start with Windows |
+| **Sources** | Spotify and CSV file import, ListenBrainz and Last.fm sync, start with Windows |
 
 ![Every play on a day by hour timeline](docs/img/timeline.png)
 ![Top artists sized by how much you played them](docs/img/top.png)
 ![Minutes month by month and by year](docs/img/years.png)
 ![Searchable list of every play](docs/img/ledger.png)
 
+## Download
+
+| System | File on the [latest release](https://github.com/Kamel21211/runout/releases/latest) |
+|---|---|
+| Windows 10 and 11, Intel or AMD | `Runout-windows-x64-setup.exe`, or `…-portable.zip` |
+| Windows 11 on ARM | `Runout-windows-arm64-setup.exe`, or `…-portable.zip` |
+| macOS, Apple silicon and Intel | `Runout-macos-universal.dmg` |
+| Linux x64 | `Runout-linux-x64.AppImage`, `.deb` or `.rpm` |
+| Linux ARM64 | `Runout-linux-arm64.AppImage`, `.deb` or `.rpm` |
+
+The Windows version is the one used and checked by hand. The macOS and Linux versions are built and unit-tested automatically but have not yet been tried on real machines, so [reports](https://github.com/Kamel21211/runout/issues) are very welcome. There is no phone app; phone plays arrive through ListenBrainz or Last.fm.
+
 ## Quick start
 
-1. Download `Runout-windows-x64.zip` from the [latest release](https://github.com/Kamel21211/runout/releases/latest).
-2. Extract it to a folder you will keep.
-3. Run `Runout.exe`. Play a song.
+1. Download the file for your system from the table above.
+2. Install it. On Linux, `chmod +x` the AppImage and run it.
+3. Play a song in Spotify.
 
-Windows may say **"Windows protected your PC"** because the app is not code-signed. Choose **More info → Run anyway**, or [build it yourself](#build-from-source).
+Nothing is code-signed. Windows: **More info → Run anyway**. macOS: right-click the app and choose **Open**, or allow it under **System Settings → Privacy & Security**, and let it control Spotify when asked. Or [build it yourself](#build-from-source).
 
 To bring in your past and your phone, follow the [tutorial](docs/tutorial.md).
 
@@ -54,25 +66,29 @@ To bring in your past and your phone, follow the [tutorial](docs/tutorial.md).
 
 | Source | Covers | Minutes | Setup |
 |---|---|---|---|
-| Windows media controls | Plays on this PC while Runout runs | Measured | None |
+| Windows media controls, Linux MPRIS or macOS AppleScript | Plays on this computer while Runout runs | Measured | None |
 | Spotify data download | Everything up to the day Spotify made the files | Measured by Spotify | Request the files, up to 30 days' wait |
 | [ListenBrainz](https://listenbrainz.org) | Plays from any device after you connect it | Estimated from song length | Free account and token |
+| [Last.fm](https://www.last.fm) (optional) | Your whole scrobble history, from any device | Estimated from song length | **Last.fm Pro**, username and API key |
+| CSV file (Last.fm export or your own) | Whatever the file holds | Estimated from song length | Columns for time, artist and track |
+
+The same play reported by two sources is counted once.
 
 ## Questions
 
 **Does it need Spotify Premium or a Spotify login?** Runout never asks for your Spotify login.
 
-**Which players work live?** Apps Windows lists as Spotify, spotifast or Rustify. The browser web player is not picked up live. Live counting has so far been confirmed by hand with third-party players, so please [report](https://github.com/Kamel21211/runout/issues) how the official app behaves.
+**Which players work live?** Windows and Linux: Spotify, spotifast, Rustify and ncspot, as far as they announce themselves to the system. macOS: the Spotify app. The browser web player is not picked up live. Live counting has so far been confirmed by hand with third-party players, so please [report](https://github.com/Kamel21211/runout/issues) how the official app behaves.
 
 **How soon do phone plays show?** ListenBrainz receives them from Spotify, sometimes hours later.
 
-**Is my history private?** On your PC, yes. ListenBrainz, if you connect it, publishes your listens on your public profile.
+**Is my history private?** On your PC, yes. ListenBrainz, if you connect it, publishes your listens on your public profile, and Last.fm shows scrobbles according to your settings there.
 
-**Mac, Linux, Android, iPhone?** Windows 10 and 11 only.
+**Android or iPhone?** No phone app. Connect ListenBrainz or Last.fm to count phone plays.
 
 ## Build from source
 
-Needs [Rust](https://rustup.rs) on Windows.
+Needs [Rust](https://rustup.rs). On Linux also install the [Tauri system libraries](https://tauri.app/start/prerequisites/).
 
 ```powershell
 git clone https://github.com/Kamel21211/runout

@@ -1,11 +1,14 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod csv_import;
 mod db;
 mod import;
+mod lastfm;
+mod lastfm_sync;
 mod listenbrainz;
 mod model;
+mod player;
 mod service;
-mod smtc;
 mod stats;
 mod sync;
 mod synced;
@@ -61,7 +64,9 @@ fn main() {
         .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, Some(vec![HIDDEN_FLAG])))
         .setup(|app| {
             service::start(app.handle())?;
-            build_tray(app)?;
+            if let Err(e) = build_tray(app) {
+                eprintln!("no tray icon: {e}");
+            }
             if !std::env::args().any(|a| a == HIDDEN_FLAG) {
                 show_window(app.handle());
             }
@@ -80,7 +85,9 @@ fn main() {
             service::get_ledger,
             service::import_paths,
             service::connect_listenbrainz,
-            service::disconnect_listenbrainz
+            service::disconnect_listenbrainz,
+            service::connect_lastfm,
+            service::disconnect_lastfm
         ])
         .run(tauri::generate_context!())
         .expect("Runout could not start");

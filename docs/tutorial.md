@@ -1,6 +1,6 @@
 ---
 layout: default
-title: Runout tutorial - track your Spotify listening history on Windows
+title: Runout tutorial - track your Spotify listening history on Windows, Mac and Linux
 description: Install Runout, import your full Spotify history, sync phone plays and read every page.
 ---
 
@@ -8,16 +8,13 @@ description: Install Runout, import your full Spotify history, sync phone plays 
 
 ## 1. Install
 
-1. Download `Runout-windows-x64.zip` from the [latest release](https://github.com/Kamel21211/runout/releases/latest).
-2. Extract it to a folder you will keep, such as `Documents\Runout app`.
-3. Double-click `Runout.exe`. If Windows says "Windows protected your PC", choose **More info → Run anyway**. The app is not code-signed.
-4. Optional: add Desktop and Start menu shortcuts by running this in PowerShell, inside that folder:
+Get the file for your system from the [latest release](https://github.com/Kamel21211/runout/releases/latest). Nothing is code-signed.
 
-```powershell
-powershell -ExecutionPolicy Bypass -File .\install.ps1
-```
+- **Windows:** run the `setup.exe`. If Windows says "Windows protected your PC", choose **More info → Run anyway**. Prefer no installer? Extract the `portable.zip` somewhere permanent and run `Runout.exe`; `install.ps1` adds shortcuts.
+- **macOS:** open the `.dmg` and drag Runout to Applications. The first time, right-click it and choose **Open**, or allow it under **System Settings → Privacy & Security**. Allow it to control Spotify when asked.
+- **Linux:** install the `.deb` or `.rpm`, or run `chmod +x Runout-*.AppImage` and start it. GNOME needs a tray extension to show the icon; opening Runout again also brings the window back.
 
-Runout needs Microsoft's WebView2 runtime. Windows 11 includes it; on Windows 10, [install it](https://developer.microsoft.com/microsoft-edge/webview2/) if the window stays empty.
+The macOS and Linux versions have not yet been tried on real machines. Please report problems.
 
 ## 2. Count your first song
 
@@ -26,7 +23,7 @@ Runout needs Microsoft's WebView2 runtime. Windows 11 includes it; on Windows 10
 
 A play counts as a song once you have heard 30 seconds. Skipping ahead adds nothing. Closing the window keeps Runout counting from the tray; right-click the tray icon and choose **Quit** to stop it.
 
-Tick **Sources → Start with Windows** so nothing is missed after a restart.
+Tick **Sources → Start at login** so nothing is missed after a restart.
 
 ## 3. Import your whole history
 
@@ -48,6 +45,20 @@ ListenBrainz is a free, open service run by the MetaBrainz Foundation. **Listens
 
 Treat the token like a password. New plays arrive when ListenBrainz gets them from Spotify, which can take hours. Their minutes are estimates, marked `≈` in the Ledger.
 
+## Last.fm, if you have Pro
+
+Last.fm only lets apps read history for Pro accounts.
+
+1. [Connect Spotify to Last.fm](https://www.last.fm/settings/applications).
+2. [Create an API key](https://www.last.fm/api/account/create).
+3. In **Sources**, enter your username and the key, then press **Connect**.
+
+The key is stored on your PC. This source is new and has been tested against a stand-in, not yet a real Pro account, so please [report](https://github.com/Kamel21211/runout/issues) what happens.
+
+## CSV files
+
+**Sources → Add Spotify files** also takes a CSV, such as a Last.fm export. It needs columns for time, artist and track (album optional), or the headerless order artist, album, track, time. Times without a zone are read as UTC.
+
 ## 5. Read the pages
 
 - **Now:** what is playing, lifetime minutes and totals.
@@ -59,15 +70,15 @@ Treat the token like a password. New plays arrive when ListenBrainz gets them fr
 
 ## 6. Back up, move or remove
 
-Your history is `%USERPROFILE%\Runout\data\history.db`. To back it up or move PCs, quit Runout from the tray and copy the whole `data` folder. It holds your ListenBrainz token, so do not share it.
+Your history is `Runout/data/history.db` in your home folder (`%USERPROFILE%` on Windows). To back it up or move PCs, quit Runout from the tray and copy the whole `data` folder. It holds your ListenBrainz token, so do not share it.
 
-To remove Runout: untick **Start with Windows**, quit from the tray, then delete the app folder, its shortcuts and `%USERPROFILE%\Runout\data`.
+To remove Runout: untick **Start at login**, quit from the tray, then uninstall the app as usual and delete `Runout/data` from your home folder.
 
 ## Troubleshooting
 
 | Problem | Fix |
 |---|---|
-| "Waiting for Spotify" while music plays | Live tracking follows Spotify, spotifast and Rustify, not browsers |
+| "Waiting for Spotify" while music plays | Live tracking follows the Spotify app (also spotifast, Rustify, ncspot on Windows and Linux), not browsers |
 | Phone songs missing | Check Spotify is connected on ListenBrainz, then wait |
 | Totals look rough | Import the Spotify files for measured minutes |
 

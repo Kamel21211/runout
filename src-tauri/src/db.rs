@@ -24,6 +24,10 @@ CREATE UNIQUE INDEX IF NOT EXISTS plays_file ON plays(source, started_at, ms, tr
 CREATE TABLE IF NOT EXISTS listens (
   at INTEGER NOT NULL, track TEXT NOT NULL, artist TEXT NOT NULL, album TEXT NOT NULL,
   ms INTEGER NOT NULL, end_stamped INTEGER NOT NULL, PRIMARY KEY (at, track, artist));
+-- Plays from Last.fm and CSV files, kept apart from the ListenBrainz copy.
+CREATE TABLE IF NOT EXISTS extra (
+  at INTEGER NOT NULL, track TEXT NOT NULL, artist TEXT NOT NULL, album TEXT NOT NULL,
+  ms INTEGER NOT NULL, end_stamped INTEGER NOT NULL, origin TEXT NOT NULL, PRIMARY KEY (at, track, artist));
 CREATE TABLE IF NOT EXISTS settings (name TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS plays_time ON plays(started_at);
 CREATE TABLE IF NOT EXISTS art (artist TEXT, album TEXT, color TEXT NOT NULL, PRIMARY KEY (artist, album));
@@ -144,7 +148,10 @@ impl Db {
         let tx = self.conn.transaction()?;
         {
             let listens = tx
-                .prepare("SELECT at, track, artist, album, ms, end_stamped FROM listens ORDER BY at, track")?
+                .prepare(
+                    "SELECT at, track, artist, album, ms, end_stamped FROM listens
+                     UNION SELECT at, track, artist, album, ms, end_stamped FROM extra ORDER BY at, track",
+                )?
                 .query_map([], |r| {
                     Ok(Listen { at: r.get(0)?, track: r.get(1)?, artist: r.get(2)?, album: r.get(3)?, ms: r.get(4)?, end_stamped: r.get(5)? })
                 })?
@@ -200,6 +207,34 @@ impl Db {
 
     pub fn newest_listen(&self) -> Result<Option<i64>> {
         Ok(self.conn.query_row("SELECT MAX(at) FROM listens", [], |r| r.get(0))?)
+    }
+
+    /// Stores plays from Last.fm or a CSV file. Returns how many were new.
+    pub fn add_extra(&mut self, list: &[Listen], origin: &str) -> Result<usize> {
+        let tx = self.conn.transaction()?;
+        let mut added = 0;
+        {
+            let mut insert = tx.prepare("INSERT OR IGNORE INTO extra VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)")?;
+            for l in list {
+                added += insert.execute(params![l.at, l.track, l.artist, l.album, l.ms, l.end_stamped, origin])?;
+            }
+        }
+        tx.commit()?;
+        Ok(added)
+    }
+
+    pub fn newest_extra(&self, origin: &str) -> Result<Option<i64>> {
+        Ok(self.conn.query_row("SELECT MAX(at) FROM extra WHERE origin = ?1", [origin], |r| r.get(0))?)
+    }
+
+    pub fn extra_count(&self, origin: &str) -> Result<i64> {
+        Ok(self.conn.query_row("SELECT COUNT(*) FROM extra WHERE origin = ?1", [origin], |r| r.get(0))?)
+    }
+
+    /// Forgets one origin's plays; rebuild afterwards.
+    pub fn clear_extra(&self, origin: &str) -> Result<()> {
+        self.conn.execute("DELETE FROM extra WHERE origin = ?1", [origin])?;
+        Ok(())
     }
 
     /// Forgets another account's listens before a new one connects.

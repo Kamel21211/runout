@@ -1,11 +1,14 @@
 //! Background threads (tracking, import watching) and the commands the UI calls.
 
 use crate::db::Db;
+use crate::lastfm;
+use crate::lastfm_sync::{self, LastfmStatus};
 use crate::listenbrainz::{self, Account};
 use crate::sync::{self, SyncStatus};
-use crate::smtc::{self, now_ms, Player};
+use crate::player::{self, now_ms, Player};
 use crate::stats::{self, Dashboard, DayRow};
 use crate::tracker::{self, Observation, Session};
+use crate::csv_import;
 use crate::import;
 use crate::model::{Play, Source};
 use base64::{engine::general_purpose::STANDARD as BASE64, Engine};
@@ -38,11 +41,14 @@ pub struct Now {
     plays: i64,
     error: Option<String>,
     sync: SyncStatus,
+    lastfm: LastfmStatus,
 }
 
 pub struct AppState {
     pub sync: Mutex<SyncStatus>,
     wake: Mutex<Sender<()>>,
+    pub lastfm: Mutex<LastfmStatus>,
+    wake_lastfm: Mutex<Sender<()>>,
     pub db: Mutex<Db>,
     now: Mutex<Now>,
 }
@@ -62,7 +68,8 @@ fn data_dir() -> anyhow::Result<PathBuf> {
     if let Some(dir) = std::env::var_os("RUNOUT_HOME") {
         return Ok(dir.into());
     }
-    let home = std::env::var_os("USERPROFILE").ok_or_else(|| anyhow::anyhow!("no user profile folder"))?;
+    let home = std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" })
+        .ok_or_else(|| anyhow::anyhow!("no home folder"))?;
     Ok(PathBuf::from(home).join("Runout").join("data"))
 }
 
@@ -77,7 +84,10 @@ pub fn start(app: &AppHandle) -> anyhow::Result<()> {
     let dir = data_dir()?;
     std::fs::create_dir_all(&dir)?;
     let (wake, woken) = mpsc::channel();
+    let (wake_lastfm, lastfm_woken) = mpsc::channel();
     let state = Arc::new(AppState {
+        lastfm: Mutex::new(LastfmStatus::default()),
+        wake_lastfm: Mutex::new(wake_lastfm),
         sync: Mutex::new(SyncStatus::default()),
         wake: Mutex::new(wake),
         db: Mutex::new(Db::open(&dir.join("history.db"))?),
@@ -89,6 +99,8 @@ pub fn start(app: &AppHandle) -> anyhow::Result<()> {
     std::thread::spawn(move || track_forever(handle, shared));
     let (handle, shared) = (app.clone(), state.clone());
     std::thread::spawn(move || sync::run(handle, shared, woken));
+    let (handle, shared) = (app.clone(), state.clone());
+    std::thread::spawn(move || lastfm_sync::run(handle, shared, lastfm_woken));
     // A separate database for tests never picks up real downloads.
     let test_downloads = std::env::var_os("RUNOUT_DOWNLOADS").map(PathBuf::from);
     if std::env::var_os("RUNOUT_HOME").is_none() || test_downloads.is_some() {
@@ -121,7 +133,7 @@ fn track_forever(app: AppHandle, state: Arc<AppState>) {
 fn tick(player: &mut Player, session: &mut Option<Session>, state: &AppState) -> Now {
     let mut error = None;
     let snapshot = player.read().unwrap_or_else(|e| {
-        error = Some(format!("Windows media controls unavailable: {e}"));
+        error = Some(format!("Cannot read your player: {e}"));
         None
     });
     let observation = snapshot.as_ref().map(|s| Observation {
@@ -138,7 +150,7 @@ fn tick(player: &mut Player, session: &mut Option<Session>, state: &AppState) ->
 
     let db = lock(&state.db);
     let art = player.art();
-    let color = art.and_then(smtc::cover_color);
+    let color = art.and_then(player::cover_color);
     let saved = writes
         .iter()
         .try_for_each(|p| db.save_live(p))
@@ -169,10 +181,18 @@ fn tick(player: &mut Player, session: &mut Option<Session>, state: &AppState) ->
         plays: totals.as_ref().map_or(0, |t| t.plays),
         error,
         sync: lock(&state.sync).clone(),
+        lastfm: lock(&state.lastfm).clone(),
     }
 }
 
 fn import_one(state: &AppState, path: &Path) -> anyhow::Result<usize> {
+    if path.extension().is_some_and(|e| e.eq_ignore_ascii_case("csv")) {
+        let listens = csv_import::read_path(path)?;
+        let mut db = lock(&state.db);
+        let added = db.add_extra(&listens, "csv")?;
+        db.rebuild_synced()?;
+        return Ok(added);
+    }
     let plays = import::read_path(path)?;
     lock(&state.db).import(&plays)
 }
@@ -316,9 +336,11 @@ pub fn connect_listenbrainz(state: Shared, token: String) -> Result<(), String> 
     let account = Account { user, token };
     let json = serde_json::to_string(&account).map_err(text)?;
     {
-        let db = lock(&state.db);
+        let mut db = lock(&state.db);
         if previous.is_some_and(|p| p.user != account.user) {
             db.clear_listens().map_err(text)?;
+            // Plays from other sources are still wanted.
+            db.rebuild_synced().map_err(text)?;
         }
         db.set_setting(sync::SETTING, Some(&json)).map_err(text)?;
         // Connecting again is how the user asks for everything to be read afresh.
@@ -331,6 +353,36 @@ pub fn connect_listenbrainz(state: Shared, token: String) -> Result<(), String> 
 pub fn disconnect_listenbrainz(state: Shared) -> Result<(), String> {
     lock(&state.db).set_setting(sync::SETTING, None).map_err(text)?;
     *lock(&state.sync) = SyncStatus::default();
+    Ok(())
+}
+
+/// Tries the username and key against Last.fm before saving them.
+#[tauri::command(async)]
+pub fn connect_lastfm(state: Shared, user: String, key: String) -> Result<(), String> {
+    let account = lastfm::Account { user: user.trim().to_string(), key: key.trim().to_string() };
+    let name_ok = !account.user.is_empty() && account.user.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-');
+    if !name_ok || account.key.len() != 32 || !account.key.chars().all(|c| c.is_ascii_hexdigit()) {
+        return Err("Enter your Last.fm username and the 32-character API key.".into());
+    }
+    lastfm::recent(&account, player::now_ms() / 1000 + 60).map_err(text)?;
+    let previous = lastfm_sync::account(&state).map_err(text)?;
+    let json = serde_json::to_string(&account).map_err(text)?;
+    {
+        let mut db = lock(&state.db);
+        if previous.is_some_and(|p| p.user != account.user) {
+            db.clear_extra(lastfm_sync::ORIGIN).map_err(text)?;
+            db.rebuild_synced().map_err(text)?;
+        }
+        db.set_setting(lastfm_sync::SETTING, Some(&json)).map_err(text)?;
+        db.set_setting(lastfm_sync::CURSOR_SETTING, None).map_err(text)?;
+    }
+    lock(&state.wake_lastfm).send(()).map_err(text)
+}
+
+#[tauri::command(async)]
+pub fn disconnect_lastfm(state: Shared) -> Result<(), String> {
+    lock(&state.db).set_setting(lastfm_sync::SETTING, None).map_err(text)?;
+    *lock(&state.lastfm) = LastfmStatus::default();
     Ok(())
 }
 

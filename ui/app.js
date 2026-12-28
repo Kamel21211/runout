@@ -20,12 +20,15 @@ let lastRefresh = 0;
 let pending = null;
 let hasFiles = true;
 let account = null;
+let lastfmUser = null;
 
 // One setup panel at a time: phone sync first, the full export once synced.
 function showPanels() {
   $('phone').hidden = Boolean(account);
-  $('backfill').hidden = hasFiles || !account || localStorage.getItem(REQUESTED_KEY) === 'yes';
+  $('backfill').hidden = hasFiles || !(account || lastfmUser) || localStorage.getItem(REQUESTED_KEY) === 'yes';
   $('synced-line').hidden = !account;
+  $('lastfm').hidden = Boolean(lastfmUser);
+  $('lastfm-line').hidden = !lastfmUser;
 }
 
 const el = (tag, text, attrs = {}) => {
@@ -215,9 +218,19 @@ function onTick(now) {
       : sync.received === 0 ? ' No plays received yet. Check Spotify is connected on ListenBrainz.' : '';
     $('synced-text').textContent = `Synced with ListenBrainz as ${account}${sync.checked_at ? `, checked ${at}` : ''}.${state}`;
   }
+  const lastfm = now.lastfm;
+  if (lastfmUser !== lastfm.user) {
+    lastfmUser = lastfm.user;
+    showPanels();
+  }
+  if (lastfmUser) {
+    const state = lastfm.error ? ` ${lastfm.error}` : lastfm.busy ? ' Still downloading older history.' : '';
+    $('lastfm-text').textContent = `Synced with Last.fm as ${lastfmUser}: ${num(lastfm.received)} plays.${state}`;
+  }
   // Something Spotify plays elsewhere only shows up through the sync.
   // The song just paused here is not "another device".
-  const elsewhere = !now.playing && sync.remote && sync.remote[0] !== now.track && sync.remote;
+  const remote = sync.remote || lastfm.remote;
+  const elsewhere = !now.playing && remote && remote[0] !== now.track && remote;
   const active = Boolean(now.track) || Boolean(elsewhere);
   $('now').classList.toggle('idle', !active);
   $('now').classList.toggle('elsewhere', Boolean(elsewhere));
@@ -225,6 +238,7 @@ function onTick(now) {
   $('status').textContent = now.playing ? 'Counting now'
     : elsewhere ? 'Playing on another device'
     : sync.busy ? 'Downloading your history from ListenBrainz'
+    : lastfm.busy ? 'Downloading your history from Last.fm'
     : now.spotify_open ? 'Spotify is open and paused' : 'Waiting for Spotify';
   const problem = now.error || sync.error;
   if (problem) {
@@ -297,7 +311,7 @@ async function start() {
     showPanels();
   });
   $('import-btn').addEventListener('click', safely(async () => {
-    const options = { multiple: true, filters: [{ name: 'Spotify data', extensions: ['zip', 'json'] }] };
+    const options = { multiple: true, filters: [{ name: 'Spotify data', extensions: ['zip', 'json', 'csv'] }] };
     await importPaths(await invoke('plugin:dialog|open', { options }));
   }));
   $('autostart').addEventListener('change', safely(() =>
@@ -328,6 +342,18 @@ async function start() {
       $('sync-error').textContent = String(error);
     }
   });
+  $('lastfm-form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    $('lastfm-error').textContent = 'Checking with Last.fm…';
+    try {
+      await invoke('connect_lastfm', { user: $('lastfm-user').value, key: $('lastfm-key').value });
+      $('lastfm-error').textContent = '';
+      $('lastfm-key').value = '';
+    } catch (error) {
+      $('lastfm-error').textContent = String(error);
+    }
+  });
+  $('lastfm-disconnect').addEventListener('click', safely(() => invoke('disconnect_lastfm')));
   $('disconnect').addEventListener('click', safely(() => invoke('disconnect_listenbrainz')));
   await listen('synced', refreshSoon);
   // Reopening from the tray may be on a new day, with nothing else to trigger a redraw.

@@ -3,7 +3,7 @@
 
 use crate::listenbrainz::{self, Account};
 use crate::service::{lock, AppState};
-use crate::smtc::now_ms;
+use crate::player::now_ms;
 use serde::Serialize;
 use std::sync::mpsc::{Receiver, RecvTimeoutError};
 use std::sync::Arc;

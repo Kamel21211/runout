@@ -101,13 +101,15 @@
       <div class="head">
         <h2 id="sources-title">Where your history comes from</h2>
         <div class="actions">
-          <label class="toggle"><input type="checkbox" id="autostart"> Start with Windows</label>
+          <label class="toggle"><input type="checkbox" id="autostart"> Start at login</label>
           <button id="import-btn" type="button">Add Spotify files</button>
         </div>
       </div>
       <div class="notes">
       <p>Closing the window keeps Runout counting from the tray. Your history is stored only on this PC.</p>
       <p id="synced-line" hidden><span id="synced-text"></span> Minutes for synced plays are estimated from song length. <button type="button" class="link" id="disconnect">Disconnect ListenBrainz</button></p>
+      <p id="lastfm-line" hidden><span id="lastfm-text"></span> <button type="button" class="link" id="lastfm-disconnect">Disconnect Last.fm</button></p>
+      <p>“Add Spotify files” also takes a CSV of plays, such as a Last.fm export.</p>
     </div>
     </section>
 
@@ -126,6 +128,24 @@
         <label>ListenBrainz user token <input id="sync-token" type="password" autocomplete="off" spellcheck="false" required></label>
         <button type="submit">Connect</button>
         <p id="sync-error" class="form-error" role="alert"></p>
+      </form>
+    </section>
+
+    <section id="lastfm" class="panel" aria-labelledby="lastfm-title">
+      <div>
+        <h2 id="lastfm-title">Last.fm, if you have Pro</h2>
+        <p>Already scrobbling there? Runout can read your whole Last.fm history. Last.fm only allows this for Pro accounts.</p>
+      </div>
+      <ol>
+        <li><button type="button" class="link" data-url="https://www.last.fm/settings/applications">Connect Spotify to Last.fm</button>.</li>
+        <li><button type="button" class="link" data-url="https://www.last.fm/api/account/create">Create an API key</button>.</li>
+        <li>Enter your username and the key here.</li>
+      </ol>
+      <form id="lastfm-form">
+        <label>Last.fm username <input id="lastfm-user" autocomplete="off" spellcheck="false" required></label>
+        <label>API key <input id="lastfm-key" type="password" autocomplete="off" spellcheck="false" required></label>
+        <button type="submit">Connect</button>
+        <p id="lastfm-error" class="form-error" role="alert"></p>
       </form>
     </section>
 

@@ -11,5 +11,3 @@ target/
 src-tauri/gen/
 dist/
 
-# Local tool settings
-.claude/

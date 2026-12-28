@@ -1,22 +1,24 @@
-//! Reads what Spotify on this PC is playing from Windows media controls.
-//! No login, token or network is involved.
+//! Reads what Spotify on this computer is playing: Windows media controls,
+//! MPRIS on Linux, AppleScript on macOS. No login or token is involved.
 
 use anyhow::Result;
 use std::time::{SystemTime, UNIX_EPOCH};
-use windows::Media::Control::{
-    GlobalSystemMediaTransportControlsSession as MediaSession,
-    GlobalSystemMediaTransportControlsSessionManager as Manager,
-    GlobalSystemMediaTransportControlsSessionPlaybackStatus as Status,
-};
-use windows::Storage::Streams::DataReader;
+
+#[cfg(target_os = "linux")]
+#[path = "linux.rs"]
+mod backend;
+#[cfg(target_os = "macos")]
+#[path = "macos.rs"]
+mod backend;
+#[cfg(windows)]
+#[path = "windows.rs"]
+mod backend;
 
 /// The cover often trails the title by a moment, so it is read a few times.
 const ART_READS: u8 = 5;
-/// Parts of the app names Windows gives Spotify players, official and third-party.
-const SPOTIFY_PLAYERS: [&str; 3] = ["spotify", "spotifast", "rustify"];
+/// Parts of the names systems give Spotify players, official and third-party.
+const SPOTIFY_PLAYERS: [&str; 4] = ["spotify", "spotifast", "rustify", "ncspot"];
 const MAX_ART_BYTES: u64 = 4 * 1024 * 1024;
-/// Milliseconds between 1601 (Windows time) and 1970 (Unix time).
-const EPOCH_GAP_MS: i64 = 11_644_473_600_000;
 
 pub struct Snapshot {
     pub track: String,
@@ -29,7 +31,7 @@ pub struct Snapshot {
 
 #[derive(Default)]
 pub struct Player {
-    manager: Option<Manager>,
+    backend: backend::Backend,
     art_key: String,
     art_reads: u8,
     art: Option<Vec<u8>>,
@@ -39,6 +41,7 @@ pub struct Player {
 
 /// Which of several players to follow: one that is playing, else the last one, else the first.
 /// Each entry is (app name, playing).
+#[cfg_attr(target_os = "macos", allow(dead_code))]
 fn choose(players: &[(String, bool)], last: &str) -> Option<usize> {
     let is_last = |p: &&(String, bool)| p.0 == last;
     players
@@ -49,6 +52,7 @@ fn choose(players: &[(String, bool)], last: &str) -> Option<usize> {
         .or_else(|| (!players.is_empty()).then_some(0))
 }
 
+#[cfg_attr(target_os = "macos", allow(dead_code))]
 fn is_spotify_player(app: &str) -> bool {
     // Tests name another player so they never touch a real Spotify.
     match std::env::var("RUNOUT_PLAYER") {
@@ -62,58 +66,16 @@ pub fn now_ms() -> i64 {
 }
 
 impl Player {
-    fn spotify(&mut self) -> Result<Option<MediaSession>> {
-        if self.manager.is_none() {
-            self.manager = Some(Manager::RequestAsync()?.join()?);
-        }
-        let Some(manager) = &self.manager else { return Ok(None) };
-        let mut sessions = Vec::new();
-        let mut players = Vec::new();
-        for session in manager.GetSessions()? {
-            let app = session.SourceAppUserModelId()?.to_string_lossy().to_ascii_lowercase();
-            if is_spotify_player(&app) {
-                let playing = session.GetPlaybackInfo()?.PlaybackStatus()? == Status::Playing;
-                players.push((app, playing));
-                sessions.push(session);
-            }
-        }
-        let Some(index) = choose(&players, &self.app) else { return Ok(None) };
-        self.app.clone_from(&players[index].0);
-        Ok(sessions.into_iter().nth(index))
-    }
-
-    /// None means Spotify has no media session (closed, or nothing loaded).
+    /// None means no Spotify player is open with something loaded.
     pub fn read(&mut self) -> Result<Option<Snapshot>> {
-        let result = self.try_read();
-        if result.is_err() {
-            self.manager = None; // ask Windows for a fresh one next time
-        }
-        result
-    }
-
-    fn try_read(&mut self) -> Result<Option<Snapshot>> {
-        let Some(session) = self.spotify()? else { return Ok(None) };
-        let media = session.TryGetMediaPropertiesAsync()?.join()?;
-        let playing = session.GetPlaybackInfo()?.PlaybackStatus()? == Status::Playing;
-        let timeline = session.GetTimelineProperties()?;
-        let duration_ms = timeline.EndTime()?.duration / 10_000;
-        let mut position_ms = timeline.Position()?.duration / 10_000;
-        let updated = timeline.LastUpdatedTime()?.universal_time / 10_000 - EPOCH_GAP_MS;
-        if playing && updated > 0 {
-            position_ms += (now_ms() - updated).max(0);
-        }
-        if duration_ms > 0 {
-            position_ms = position_ms.min(duration_ms);
-        }
-        let snapshot = Snapshot {
-            track: media.Title()?.to_string_lossy(),
-            artist: media.Artist()?.to_string_lossy(),
-            album: media.AlbumTitle()?.to_string_lossy(),
-            playing,
-            position_ms,
-            duration_ms,
+        let snapshot = match self.backend.read(&mut self.app) {
+            Ok(snapshot) => snapshot,
+            Err(e) => {
+                self.backend = backend::Backend::default(); // start afresh next time
+                return Err(e);
+            }
         };
-
+        let Some(snapshot) = snapshot else { return Ok(None) };
         let key = format!("{}\u{1}{}", snapshot.track, snapshot.artist);
         if key != self.art_key {
             (self.art_key, self.art_reads, self.art) = (key, 0, None);
@@ -121,7 +83,7 @@ impl Player {
         if self.art_reads < ART_READS {
             self.art_reads += 1;
             // A missing cover is normal and must not stop counting.
-            if let Ok(bytes) = read_art(&media) {
+            if let Ok(bytes) = self.backend.art() {
                 self.art = Some(bytes);
             }
         }
@@ -133,17 +95,20 @@ impl Player {
     }
 }
 
-fn read_art(
-    media: &windows::Media::Control::GlobalSystemMediaTransportControlsSessionMediaProperties,
-) -> Result<Vec<u8>> {
-    let stream = media.Thumbnail()?.OpenReadAsync()?.join()?;
-    let size = stream.Size()?;
-    anyhow::ensure!(size > 0 && size <= MAX_ART_BYTES, "unusable cover size");
-    let reader = DataReader::CreateDataReader(&stream)?;
-    reader.LoadAsync(size as u32)?.join()?;
-    let mut bytes = vec![0; size as usize];
-    reader.ReadBytes(&mut bytes)?;
-    Ok(bytes)
+/// Downloads or opens the cover a player points at.
+#[cfg(not(windows))]
+fn load_art(url: &str) -> Result<Vec<u8>> {
+    if let Some(path) = url.strip_prefix("file://") {
+        anyhow::ensure!(std::fs::metadata(path)?.len() <= MAX_ART_BYTES, "cover too large");
+        return Ok(std::fs::read(path)?);
+    }
+    anyhow::ensure!(url.starts_with("https://") || url.starts_with("http://"), "no cover");
+    let mut response = ureq::get(url)
+        .config()
+        .timeout_global(Some(std::time::Duration::from_secs(3)))
+        .build()
+        .call()?;
+    Ok(response.body_mut().with_config().limit(MAX_ART_BYTES).read_to_vec()?)
 }
 
 /// The cover's dominant colour, weighted towards saturated pixels.
@@ -169,7 +134,7 @@ mod tests {
 
     #[test]
     fn recognises_third_party_players_but_not_browsers() {
-        for app in ["spotify.exe", "spotifyab.spotifymusic_zpdnekdrzrea0!spotify", "spotifast.exe", "rustify.exe"] {
+        for app in ["spotify.exe", "org.mpris.mediaplayer2.spotifyd", "spotifast.exe", "rustify.exe", "ncspot"] {
             assert!(SPOTIFY_PLAYERS.iter().any(|name| app.contains(name)), "{app}");
         }
         assert!(!SPOTIFY_PLAYERS.iter().any(|name| "brave".contains(name)));

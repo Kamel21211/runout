@@ -146,3 +146,5 @@ button.link:hover { background: none; color: var(--hot); }
 .notes { display: grid; gap: 8px; color: var(--soft); max-width: 70ch; }
 .page .panel, .page .backfill { margin-bottom: 0; }
 .first-run { padding: 18px 0 0; color: var(--soft); }
+#lastfm { border-top: 1px solid var(--ink); }
+.artists b { white-space: normal; overflow: visible; overflow-wrap: anywhere; }

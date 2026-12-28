@@ -10,32 +10,79 @@ permissions:
   contents: write
 
 jobs:
-  windows:
-    runs-on: windows-latest
-    env:
-      # Self-contained exe: no Visual C++ runtime needed on the user's PC.
-      RUSTFLAGS: -C target-feature=+crt-static
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "Runout $GITHUB_REF_NAME"
+          --notes "Pick the file for your system. Nothing is code-signed, so your system may warn you the first time. Guide: https://kamel21211.github.io/runout/tutorial.html"
+
+  build:
+    needs: release
+    # Ordinary pushes have no release job; build and test them anyway.
+    if: ${{ !failure() && !cancelled() }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: windows-x64, os: windows-latest }
+          - { name: windows-arm64, os: windows-11-arm }
+          - { name: macos-universal, os: macos-latest, target: universal-apple-darwin }
+          - { name: linux-x64, os: ubuntu-22.04 }
+          - { name: linux-arm64, os: ubuntu-22.04-arm }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
+      - name: Linux libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev patchelf rpm
       - run: rustup default stable
+      - name: Mac targets
+        if: runner.os == 'macOS'
+        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - name: Self-contained Windows exe
+        if: runner.os == 'Windows'
+        run: echo "RUSTFLAGS=-C target-feature=+crt-static" >> "$GITHUB_ENV"
       - run: cargo test --locked
         working-directory: src-tauri
-      - run: cargo build --release --locked
-        working-directory: src-tauri
-      - name: Package
+      - name: Build installers
         run: |
-          New-Item -ItemType Directory dist/Runout, dist/Runout/licences | Out-Null
-          Copy-Item src-tauri/target/release/runout.exe dist/Runout/Runout.exe
-          Copy-Item install.ps1, LICENSE, README.md dist/Runout
-          Copy-Item ui/fonts/OFL-*.txt dist/Runout/licences
-          Compress-Archive dist/Runout/* dist/Runout-windows-x64.zip
-          $hash = (Get-FileHash dist/Runout-windows-x64.zip -Algorithm SHA256).Hash.ToLower()
-          "$hash  Runout-windows-x64.zip" | Set-Content dist/SHA256.txt
-      - name: Release
+          npx --yes @tauri-apps/cli@2 icon src-tauri/icons/icon.png
+          npx --yes @tauri-apps/cli@2 build ${{ matrix.target && format('--target {0}', matrix.target) || '' }}
+      - name: Collect files
+        run: |
+          mkdir dist
+          out=src-tauri/target/${{ matrix.target }}/release
+          take() { for f in $out/bundle/$1; do [ -e "$f" ] && cp "$f" "dist/Runout-${{ matrix.name }}$2"; done; true; }
+          take 'nsis/*.exe' -setup.exe
+          take 'dmg/*.dmg' .dmg
+          take 'appimage/*.AppImage' .AppImage
+          take 'deb/*.deb' .deb
+          take 'rpm/*.rpm' .rpm
+          if [ "$RUNNER_OS" = Windows ]; then
+            mkdir -p portable/licences
+            cp "$out/runout.exe" portable/Runout.exe
+            cp install.ps1 LICENSE README.md portable/
+            cp ui/fonts/OFL-*.txt portable/licences/
+            (cd portable && 7z a -tzip "../dist/Runout-${{ matrix.name }}-portable.zip" .)
+          fi
+          ls -l dist
+          test -n "$(ls -A dist)"
+          (cd dist && if command -v sha256sum >/dev/null; then sha256sum *; else shasum -a 256 *; fi > "SHA256-${{ matrix.name }}.txt")
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: dist
+      - name: Attach to release
         if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ github.token }}
-        run: >
-          gh release create $env:GITHUB_REF_NAME dist/Runout-windows-x64.zip dist/SHA256.txt
-          --title "Runout $env:GITHUB_REF_NAME"
-          --notes "Download Runout-windows-x64.zip, extract it and run Runout.exe. The app is not code-signed: choose More info, then Run anyway. Tutorial: https://kamel21211.github.io/runout/tutorial.html"
+        run: gh release upload "$GITHUB_REF_NAME" dist/*
