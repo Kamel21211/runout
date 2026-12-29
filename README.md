@@ -78,7 +78,7 @@ The same play reported by two sources is counted once.
 
 **Does it need Spotify Premium or a Spotify login?** Runout never asks for your Spotify login.
 
-**Which players work live?** Windows and Linux: Spotify, spotifast, Rustify and ncspot, as far as they announce themselves to the system. macOS: the Spotify app. The browser web player is not picked up live. Live counting has so far been confirmed by hand with third-party players, so please [report](https://github.com/Kamel21211/runout/issues) how the official app behaves.
+**Which players work live?** Windows and Linux: Spotify, spotifast, Rustify and ncspot, as far as they announce themselves to the system. macOS: the Spotify app. The browser web player is not picked up live. Live counting has been confirmed by hand on Windows, with the official app and third-party players; please [report](https://github.com/Kamel21211/runout/issues) how it behaves on macOS and Linux.
 
 **How soon do phone plays show?** ListenBrainz receives them from Spotify, sometimes hours later.
 
