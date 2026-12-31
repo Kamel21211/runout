@@ -5,6 +5,8 @@ const { listen } = window.__TAURI__.event;
 const $ = (id) => document.getElementById(id);
 
 const PAGE = 50;
+const HERO_MIN_PX = 64;
+const HERO_LINE = 0.86;
 const LEDGER_MAX = 5000;
 const UPDATE_EVERY_MS = 6 * 60 * 60 * 1000;
 const PAGE_KEY = 'page';
@@ -60,7 +62,14 @@ function fitHero() {
   if (!box.clientWidth) return; // another page is showing
   box.style.fontSize = '200px';
   const ratio = box.clientWidth / $('minutes').offsetWidth;
-  box.style.fontSize = `${Math.min(200 * ratio, window.innerHeight * 0.34)}px`;
+  let size = Math.min(200 * ratio, window.innerHeight * 0.34);
+  box.style.fontSize = `${size}px`;
+  // The Now page fits the window: the big number gives up whatever height is missing.
+  const over = document.documentElement.scrollHeight - window.innerHeight;
+  if (over > 0) {
+    size = Math.max(HERO_MIN_PX, size - over / HERO_LINE);
+    box.style.fontSize = `${size}px`;
+  }
 }
 
 function setTotal(ms) {
@@ -342,6 +351,9 @@ async function start() {
   $('autostart').addEventListener('change', safely(() =>
     invoke(`plugin:autostart|${$('autostart').checked ? 'enable' : 'disable'}`)));
   window.addEventListener('resize', fitHero);
+  // The card and the banners change height as songs and notices come and go.
+  const refit = new ResizeObserver(() => requestAnimationFrame(fitHero));
+  for (const id of ['now', 'facts', 'first-run', 'update', 'milestone', 'play-bar']) refit.observe($(id));
 
   await listen('tauri://drag-enter', () => { $('drop').hidden = false; });
   await listen('tauri://drag-leave', () => { $('drop').hidden = true; });

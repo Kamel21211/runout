@@ -219,3 +219,16 @@ button.play-song { border: 0; padding: 0 6px; font-size: 12px; line-height: 1.6;
 .window-buttons #win-close:hover { background: var(--hot); color: var(--ink); }
 .window-buttons svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.6; }
 .frameless .top { padding-top: 30px; padding-bottom: 14px; user-select: none; }
+.page[data-page=now] .hero { padding-bottom: 0; }
+.page[data-page=now] { padding-bottom: 16px; }
+@media (max-height: 900px) {
+  .now { padding-block: 14px; }
+  .now img { width: 92px; height: 92px; }
+  .now h2 { font-size: clamp(28px, 4vw, 48px); }
+  .now .controls { margin-top: 4px; }
+  .hero { padding-top: 16px; }
+  .hero-caption { margin-top: 6px; font-size: 15px; }
+  .facts { margin-top: 14px; }
+  .facts div { padding-block: 7px 8px; }
+  .facts dd { font-size: 26px; }
+}
