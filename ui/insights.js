@@ -44,6 +44,9 @@ const Insights = (() => {
       const row = el('tr');
       const cells = [monthName(m.month), m.track, m.artist, `${num(m.plays)}×`];
       row.append(...cells.map((v) => el('td', v, { title: v })));
+      const cell = el('td');
+      cell.append(Play.button(m.artist, m.track));
+      row.append(cell);
       return row;
     }));
   }

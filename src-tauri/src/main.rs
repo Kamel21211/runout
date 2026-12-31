@@ -10,6 +10,7 @@ mod listenbrainz;
 mod model;
 mod player;
 mod service;
+mod spotify;
 mod stats;
 mod sync;
 mod synced;
@@ -133,6 +134,12 @@ fn main() {
             service::disconnect_lastfm,
             open_mini,
             service::control_player,
+            spotify::spotify_linked,
+            spotify::connect_spotify,
+            spotify::disconnect_spotify,
+            spotify::search_spotify,
+            spotify::play_uri,
+            spotify::play_song,
             insights::get_insights,
             insights::get_comparison,
             updater::check_update,

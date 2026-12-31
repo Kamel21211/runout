@@ -108,12 +108,13 @@ function renderArtists(list) {
   }));
 }
 
-function renderRanked(id, list) {
+function renderRanked(id, list, playable) {
   $(id).replaceChildren(...list.map((r) => {
     const item = el('li');
     const text = el('div');
     text.append(el('b', r.name, { title: r.name }), el('small', r.by));
     item.append(text, el('em', `${plural(r.plays, 'play')} · ${num(mins(r.ms))} min`));
+    if (playable) item.append(Play.button(r.by, r.name));
     return item;
   }));
   if (!list.length) $(id).replaceChildren(el('p', 'Nothing yet.', { class: 'empty' }));
@@ -152,7 +153,7 @@ async function refreshDashboard() {
   showPanels();
   $('range-line').textContent = `${num(mins(d.range.ms))} minutes · ${plural(d.range.plays, 'play')} · ${plural(d.range.tracks, 'song')} · ${plural(d.range.artists, 'artist')}`;
   renderArtists(d.top_artists);
-  renderRanked('tracks', d.top_tracks);
+  renderRanked('tracks', d.top_tracks, true);
   renderRanked('albums', d.top_albums);
   const months = fillMonths(d.months);
   const every = Math.ceil(months.length / 12);
@@ -180,6 +181,9 @@ async function refreshLedger() {
     const when = new Date(r.started_at).toLocaleString('en-GB', { day: '2-digit', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit' });
     const heard = `${r.estimated ? '≈' : ''}${clock(r.ms)}`;
     row.append(...[when, r.track, r.artist, r.album, heard].map((v) => el('td', v, { title: v })));
+    const cell = el('td');
+    cell.append(Play.button(r.artist, r.track));
+    row.append(cell);
     return row;
   }));
   $('ledger-count').textContent = total ? `${num(rows.length)} of ${plural(total, 'entry').replace('entrys', 'entries')}` : 'No entries yet.';
@@ -307,6 +311,7 @@ async function start() {
   pickGroup('strip-range', (value) => { stripDays = Number(value); return refreshStrip(); });
   Strip.attachTip($('strip'), $('tip'));
   Insights.attach();
+  Play.attach();
   controls = PlayerControls.attach($('controls'), $('progress').parentElement, showError);
   $('mini-btn').addEventListener('click', safely(() => invoke('open_mini')));
   $('milestone-close').addEventListener('click', () => { $('milestone').hidden = true; });

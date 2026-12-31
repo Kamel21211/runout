@@ -75,6 +75,15 @@
         </ol>
       </details>
       <details>
+        <summary>Play songs from Runout</summary>
+        <p>The ▶ button on a song opens it in Spotify. To search and play from Runout itself you need Spotify Premium and your own free Spotify app:</p>
+        <ol>
+          <li>Open the <a href="https://developer.spotify.com/dashboard">developer dashboard</a> and press <b>Create app</b>.</li>
+          <li>As <b>Redirect URI</b> enter <code>http://127.0.0.1:8888/callback</code> and tick <b>Web API</b>.</li>
+          <li>Paste the <b>Client ID</b> into <b>Sources</b> in Runout and press <b>Connect Spotify</b>.</li>
+        </ol>
+      </details>
+      <details>
         <summary>Use Last.fm Pro or a CSV file</summary>
         <p>With Last.fm Pro, <a href="https://www.last.fm/settings/applications">connect Spotify</a>, <a href="https://www.last.fm/api/account/create">create an API key</a>, then enter both details under <b>Sources</b>. This has not been tried with a real Pro account yet.</p>
         <p><b>Add Spotify files</b> also reads a CSV with time, artist and track columns. Times without a zone are read as UTC.</p>

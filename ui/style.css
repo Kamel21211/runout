@@ -191,3 +191,17 @@ body.mini.playing { background: var(--hot); color: var(--ink); }
 .mini .controls { margin: 2px 0; }
 .mini .controls button { width: 32px; height: 26px; }
 .mini img { align-self: center; }
+button.play-song { border: 0; padding: 0 6px; font-size: 12px; line-height: 1.6; }
+.ledger th:last-child, .month-songs th:last-child { width: 40px; }
+.month-songs th:nth-child(4) { width: 60px; }
+#tracks li { grid-template-columns: 34px 1fr auto auto; }
+.search-row { display: flex; gap: 12px; margin-bottom: 22px; }
+.search-row input { flex: 1; max-width: 520px; font: inherit; color: var(--bone); background: transparent; border: 1px solid var(--bone); padding: 8px 12px; }
+.results li { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding-block: 8px; border-bottom: 1px solid var(--rule); }
+.results div { min-width: 0; }
+.results b, .results small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.results small { color: var(--soft); }
+.panel code { overflow-wrap: anywhere; font-weight: 700; }
+.top { column-gap: 14px; }
+.tabs { gap: 0; }
+.tabs button { padding: 6px 8px; }

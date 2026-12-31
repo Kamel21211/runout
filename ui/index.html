@@ -16,6 +16,7 @@
       <button type="button" data-go="years">Long run</button>
       <button type="button" data-go="insights">Insights</button>
       <button type="button" data-go="ledger">Ledger</button>
+      <button type="button" data-go="play">Play</button>
       <button type="button" data-go="sources">Sources</button>
     </nav>
     <button type="button" id="mini-btn">Mini player</button>
@@ -31,6 +32,11 @@
   <div id="milestone" class="update" role="status" hidden>
     <p id="milestone-text"></p>
     <button type="button" id="milestone-close" class="link">Close</button>
+  </div>
+
+  <div id="play-bar" class="update" role="status" hidden>
+    <p id="play-note"></p>
+    <button type="button" id="play-close" class="link">Close</button>
   </div>
 
   <main>
@@ -129,7 +135,7 @@
     </section>
     <section aria-labelledby="months-title">
       <div class="head"><h2 id="months-title">Song of each month</h2></div>
-      <table class="month-songs"><thead><tr><th>Month</th><th>Song</th><th>Artist</th><th>Plays</th></tr></thead><tbody id="month-songs"></tbody></table>
+      <table class="month-songs"><thead><tr><th>Month</th><th>Song</th><th>Artist</th><th>Plays</th><th></th></tr></thead><tbody id="month-songs"></tbody></table>
     </section>
     </div>
     <div class="page" data-page="ledger" hidden>
@@ -138,8 +144,22 @@
         <h2 id="ledger-title">The ledger</h2>
         <input type="search" id="search" placeholder="Find a song, artist or album" aria-label="Search history">
       </div>
-      <table class="ledger"><thead><tr><th>When</th><th>Song</th><th>Artist</th><th>Album</th><th>Heard</th></tr></thead><tbody id="ledger"></tbody></table>
+      <table class="ledger"><thead><tr><th>When</th><th>Song</th><th>Artist</th><th>Album</th><th>Heard</th><th></th></tr></thead><tbody id="ledger"></tbody></table>
       <p class="ledger-foot"><span id="ledger-count"></span> <button id="more" type="button" hidden>Show more</button></p>
+    </section>
+    </div>
+    <div class="page" data-page="play" hidden>
+    <section aria-labelledby="play-title">
+      <div class="head"><h2 id="play-title">Play something</h2></div>
+      <form id="spotify-search" class="search-row" hidden>
+        <input type="search" id="spotify-query" placeholder="Search all of Spotify" aria-label="Search Spotify" required>
+        <button type="submit">Search</button>
+      </form>
+      <div id="spotify-unlinked" class="notes">
+        <p>The ▶ buttons on your songs already work: they open the song in Spotify.</p>
+        <p>To search and play from here, <button type="button" class="link" id="to-sources">link your account under Sources</button>. That needs Spotify Premium.</p>
+      </div>
+      <ol class="results" id="results"></ol>
     </section>
     </div>
     <div class="page" data-page="sources" hidden>
@@ -153,6 +173,7 @@
       </div>
       <div class="notes">
       <p>Closing the window keeps Runout counting from the tray. Your history is stored only on this PC.</p>
+      <p id="spotify-line" hidden>Spotify is linked for playing. <button type="button" class="link" id="spotify-disconnect">Disconnect Spotify</button></p>
       <p id="synced-line" hidden><span id="synced-text"></span> Minutes for synced plays are estimated from song length. <button type="button" class="link" id="disconnect">Disconnect ListenBrainz</button></p>
       <p id="lastfm-line" hidden><span id="lastfm-text"></span> <button type="button" class="link" id="lastfm-disconnect">Disconnect Last.fm</button></p>
       <p>“Add Spotify files” also takes a CSV of plays, such as a Last.fm export.</p>
@@ -197,6 +218,24 @@
       </form>
     </section>
 
+    <section id="spotify-connect" class="panel" aria-labelledby="spotify-title" hidden>
+      <div>
+        <h2 id="spotify-title">Play from Runout</h2>
+        <p>Needs Spotify Premium. Spotify only allows this through an app of your own, which is free and takes about five minutes.</p>
+        <p>You sign in on Spotify’s page. Runout never sees your password.</p>
+      </div>
+      <ol>
+        <li>Open the <button type="button" class="link" data-url="https://developer.spotify.com/dashboard">Spotify developer dashboard</button> and press <b>Create app</b>.</li>
+        <li>Give it any name. As <b>Redirect URI</b> enter <code>http://127.0.0.1:8888/callback</code> and tick <b>Web API</b>.</li>
+        <li>Copy the <b>Client ID</b> and paste it here.</li>
+      </ol>
+      <form id="spotify-form">
+        <label>Client ID <input id="spotify-client" autocomplete="off" spellcheck="false" required></label>
+        <button type="submit">Connect Spotify</button>
+        <p id="spotify-error" class="form-error" role="alert"></p>
+      </form>
+    </section>
+
     <section id="lastfm" class="panel" aria-labelledby="lastfm-title">
       <div>
         <h2 id="lastfm-title">Last.fm, if you have Pro</h2>
@@ -221,6 +260,7 @@
   <div id="drop" class="drop" hidden>Drop your Spotify files</div>
   <script src="strip.js"></script>
   <script src="controls.js"></script>
+  <script src="play.js"></script>
   <script src="insights.js"></script>
   <script src="app.js"></script>
 </body>

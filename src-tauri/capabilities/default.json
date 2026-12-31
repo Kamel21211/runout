@@ -9,6 +9,6 @@
     "autostart:allow-enable",
     "autostart:allow-disable",
     "autostart:allow-is-enabled",
-    { "identifier": "opener:allow-open-url", "allow": [{ "url": "https://www.spotify.com/account/privacy/" }, { "url": "https://listenbrainz.org/login/" }, { "url": "https://listenbrainz.org/settings/" }, { "url": "https://listenbrainz.org/settings/music-services/details/" }] }
+    { "identifier": "opener:allow-open-url", "allow": [{ "url": "https://www.spotify.com/account/privacy/" }, { "url": "https://developer.spotify.com/dashboard" }, { "url": "https://listenbrainz.org/login/" }, { "url": "https://listenbrainz.org/settings/" }, { "url": "https://listenbrainz.org/settings/music-services/details/" }] }
   ]
 }
