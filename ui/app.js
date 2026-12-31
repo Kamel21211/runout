@@ -7,6 +7,8 @@ const $ = (id) => document.getElementById(id);
 const PAGE = 50;
 const HERO_MIN_PX = 64;
 const HERO_LINE = 0.86;
+const HERO_MAX_SHARE = 0.6;
+const HERO_STRETCH = [55, 150];
 const LEDGER_MAX = 5000;
 const UPDATE_EVERY_MS = 6 * 60 * 60 * 1000;
 const PAGE_KEY = 'page';
@@ -61,8 +63,9 @@ function fitHero() {
   const box = $('minutes').parentElement;
   if (!box.clientWidth) return; // another page is showing
   box.style.fontSize = '200px';
+  box.style.fontStretch = '';
   const ratio = box.clientWidth / $('minutes').offsetWidth;
-  let size = Math.min(200 * ratio, window.innerHeight * 0.34);
+  let size = Math.min(200 * ratio, window.innerHeight * HERO_MAX_SHARE);
   box.style.fontSize = `${size}px`;
   // The Now page fits the window: the big number gives up whatever height is missing.
   const over = document.documentElement.scrollHeight - window.innerHeight;
@@ -70,6 +73,19 @@ function fitHero() {
     size = Math.max(HERO_MIN_PX, size - over / HERO_LINE);
     box.style.fontSize = `${size}px`;
   }
+  widenHero(box);
+}
+
+// A short window limits the number's height, so wider letters take up the rest of the line.
+function widenHero(box) {
+  let [fits, tooWide] = HERO_STRETCH;
+  for (let step = 0; step < 8; step += 1) {
+    const middle = (fits + tooWide) / 2;
+    box.style.fontStretch = `${middle}%`;
+    if ($('minutes').offsetWidth <= box.clientWidth) fits = middle;
+    else tooWide = middle;
+  }
+  box.style.fontStretch = `${fits}%`;
 }
 
 function setTotal(ms) {

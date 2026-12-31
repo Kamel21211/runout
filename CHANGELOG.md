@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.1
+
+- The app uses the whole window width, and the lifetime number fills the line.
+
 ## 1.2.0
 
 - Runout draws its own title bar, with a record that spins while music plays (Windows and Linux).

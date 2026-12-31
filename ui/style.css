@@ -17,7 +17,7 @@
 * { box-sizing: border-box; margin: 0; padding: 0; }
 [hidden] { display: none !important; }
 body { background: var(--field); color: var(--bone); font: 400 13px/1.55 Azeret, monospace; }
-main, .top { padding-inline: var(--gap); max-width: 1500px; margin-inline: auto; }
+main, .top { padding-inline: var(--gap); }
 
 h1, h2, h3, .mark, .hero-number, .drop { font-family: Anybody, sans-serif; }
 h2 { font-size: 30px; font-weight: 800; font-stretch: 68%; line-height: 1.05; }
