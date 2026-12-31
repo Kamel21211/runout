@@ -34,7 +34,7 @@ async fn open_mini(app: AppHandle) -> Result<(), String> {
     }
     WebviewWindowBuilder::new(&app, MINI, WebviewUrl::App("mini.html".into()))
         .title("Runout")
-        .inner_size(360.0, 118.0)
+        .inner_size(360.0, 156.0)
         .resizable(false)
         .maximizable(false)
         .always_on_top(true)
@@ -132,6 +132,7 @@ fn main() {
             service::connect_lastfm,
             service::disconnect_lastfm,
             open_mini,
+            service::control_player,
             insights::get_insights,
             insights::get_comparison,
             updater::check_update,

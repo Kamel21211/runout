@@ -5,7 +5,7 @@ use crate::lastfm;
 use crate::lastfm_sync::{self, LastfmStatus};
 use crate::listenbrainz::{self, Account};
 use crate::sync::{self, SyncStatus};
-use crate::player::{self, now_ms, Player};
+use crate::player::{self, now_ms, Control, Controls, Player};
 use crate::stats::{self, Dashboard, DayRow};
 use crate::tracker::{self, Observation, Session};
 use crate::csv_import;
@@ -16,13 +16,18 @@ use base64::{engine::general_purpose::STANDARD as BASE64, Engine};
 use chrono::{Local, TimeZone};
 use serde::Serialize;
 use std::path::{Path, PathBuf};
-use std::sync::mpsc::{self, Sender};
+use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Emitter, Manager, State};
 
 const TICK: Duration = Duration::from_secs(1);
+const SETTLE_AFTER_CONTROL: Duration = Duration::from_millis(250);
+const CONTROL_TIMEOUT: Duration = Duration::from_secs(5);
 const SCAN_EVERY: Duration = Duration::from_secs(30);
+/// A control asked of the player, and where to say how it went.
+type Request = (Control, Sender<Result<(), String>>);
+
 /// A download must be untouched this long before it is read.
 const SETTLED: Duration = Duration::from_secs(5);
 const MAX_LEDGER: usize = 5_000;
@@ -37,6 +42,7 @@ pub struct Now {
     duration_ms: i64,
     listened_ms: i64,
     art: Option<String>,
+    controls: Controls,
     total_ms: i64,
     today_ms: i64,
     plays: i64,
@@ -46,6 +52,8 @@ pub struct Now {
 }
 
 pub struct AppState {
+    /// Controls go to the tracking thread, which owns the player.
+    controls: Mutex<Sender<Request>>,
     pub sync: Mutex<SyncStatus>,
     wake: Mutex<Sender<()>>,
     pub lastfm: Mutex<LastfmStatus>,
@@ -86,7 +94,9 @@ pub fn start(app: &AppHandle) -> anyhow::Result<()> {
     std::fs::create_dir_all(&dir)?;
     let (wake, woken) = mpsc::channel();
     let (wake_lastfm, lastfm_woken) = mpsc::channel();
+    let (controls, asked) = mpsc::channel();
     let state = Arc::new(AppState {
+        controls: Mutex::new(controls),
         lastfm: Mutex::new(LastfmStatus::default()),
         wake_lastfm: Mutex::new(wake_lastfm),
         sync: Mutex::new(SyncStatus::default()),
@@ -97,7 +107,7 @@ pub fn start(app: &AppHandle) -> anyhow::Result<()> {
     app.manage(state.clone());
 
     let (handle, shared) = (app.clone(), state.clone());
-    std::thread::spawn(move || track_forever(handle, shared));
+    std::thread::spawn(move || track_forever(handle, shared, asked));
     let (handle, shared) = (app.clone(), state.clone());
     std::thread::spawn(move || sync::run(handle, shared, woken));
     let (handle, shared) = (app.clone(), state.clone());
@@ -118,7 +128,7 @@ pub fn start(app: &AppHandle) -> anyhow::Result<()> {
     Ok(())
 }
 
-fn track_forever(app: AppHandle, state: Arc<AppState>) {
+fn track_forever(app: AppHandle, state: Arc<AppState>, asked: Receiver<Request>) {
     let mut player = Player::default();
     let last = lock(&state.db).last_live().ok().flatten();
     let mut session = last.and_then(|play| Session::resume(&play, now_ms()));
@@ -134,7 +144,17 @@ fn track_forever(app: AppHandle, state: Arc<AppState>) {
         *lock(&state.now) = now.clone();
         // Failing to reach the window is harmless; counting continues.
         let _ = app.emit("tick", now);
-        std::thread::sleep(TICK);
+        // A control is carried out at once and the screen refreshed right after.
+        match asked.recv_timeout(TICK) {
+            Ok((control, reply)) => {
+                let done = player.control(control).map_err(|e| e.to_string());
+                // Give the player a moment to report what changed.
+                std::thread::sleep(SETTLE_AFTER_CONTROL);
+                let _ = reply.send(done);
+            }
+            Err(RecvTimeoutError::Timeout) => {}
+            Err(RecvTimeoutError::Disconnected) => std::thread::sleep(TICK),
+        }
     }
 }
 
@@ -171,6 +191,7 @@ fn tick(player: &mut Player, session: &mut Option<Session>, state: &AppState) ->
 
     drop(db);
     let playing_song = snapshot.filter(|_| session.is_some());
+    let playing_song_controls = playing_song.as_ref().map(|s| s.controls).unwrap_or_default();
     Now {
         spotify_open: observation.is_some(),
         track: playing_song.as_ref().map(|s| s.track.clone()),
@@ -184,6 +205,7 @@ fn tick(player: &mut Player, session: &mut Option<Session>, state: &AppState) ->
             let kind = if bytes.starts_with(&[0x89, b'P']) { "png" } else { "jpeg" };
             format!("data:image/{kind};base64,{}", BASE64.encode(bytes))
         }),
+        controls: playing_song_controls,
         total_ms: totals.as_ref().map_or(0, |t| t.ms),
         today_ms: totals.as_ref().map_or(0, |t| t.today_ms),
         plays: totals.as_ref().map_or(0, |t| t.plays),
@@ -265,6 +287,13 @@ pub struct DashboardReply {
     /// The all-time export is in, not just the last year.
     extended: bool,
     today_ms: i64,
+}
+
+#[tauri::command(async)]
+pub fn control_player(state: Shared, control: Control) -> Result<(), String> {
+    let (reply, done) = mpsc::channel();
+    lock(&state.controls).send((control, reply)).map_err(text)?;
+    done.recv_timeout(CONTROL_TIMEOUT).map_err(|_| "the player did not answer".to_string())?
 }
 
 #[tauri::command]

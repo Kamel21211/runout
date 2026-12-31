@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.0
+
+- Control Spotify on this computer from the Now page and the mini player: play and pause, next, previous, shuffle, repeat off / all / one, and click the progress bar to jump.
+
 ## 1.1.1
 
 - The mini player has no title bar. Drag it from anywhere; close it with the × or Esc.

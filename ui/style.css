@@ -178,3 +178,16 @@ body.mini.playing { background: var(--hot); color: var(--ink); }
 .mini #close { position: absolute; top: 4px; right: 6px; border: 0; padding: 0 6px; font-size: 18px; line-height: 1.2; color: inherit; cursor: pointer; }
 .mini #close:hover { background: var(--ink); color: var(--bone); }
 .mini h2 { padding-right: 24px; }
+.controls { display: flex; align-items: center; gap: 6px; margin-top: 10px; }
+.idle .controls { display: none; }
+.controls button { display: grid; place-items: center; width: 36px; height: 32px; padding: 0; border: 1px solid transparent; color: inherit; background: none; position: relative; }
+.controls button:hover:not(:disabled) { border-color: currentColor; background: none; color: inherit; }
+.controls button[aria-pressed=true] { background: var(--ink); color: var(--bone); }
+.controls button:disabled { opacity: .3; cursor: default; }
+.controls svg { width: 18px; height: 18px; fill: currentColor; }
+.controls sup { position: absolute; top: 1px; right: 4px; font-size: 10px; font-weight: 700; }
+.progress.seekable { cursor: pointer; position: relative; }
+.progress.seekable::after { content: ""; position: absolute; inset: -7px 0; }
+.mini .controls { margin: 2px 0; }
+.mini .controls button { width: 32px; height: 26px; }
+.mini img { align-self: center; }

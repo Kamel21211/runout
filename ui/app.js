@@ -212,6 +212,8 @@ function showPage(name) {
 
 const safely = (task) => () => task().catch(showError);
 
+let controls;
+
 function onTick(now) {
   setTotal(now.total_ms);
   const sync = now.sync;
@@ -259,6 +261,8 @@ function onTick(now) {
     : now.track ? [now.artist, now.album].filter(Boolean).join(' · ')
     : 'Press play in Spotify and it shows up here.';
   if (elsewhere) now = { ...now, art: null };
+  // Another device cannot be controlled from here.
+  controls.show(elsewhere ? { ...now, track: null } : now);
   $('art').hidden = !now.art;
   if (now.art && $('art').src !== now.art) $('art').src = now.art;
   $('progress').style.width = now.duration_ms ? `${Math.min(100, (now.position_ms / now.duration_ms) * 100)}%` : '0';
@@ -303,6 +307,7 @@ async function start() {
   pickGroup('strip-range', (value) => { stripDays = Number(value); return refreshStrip(); });
   Strip.attachTip($('strip'), $('tip'));
   Insights.attach();
+  controls = PlayerControls.attach($('controls'), $('progress').parentElement, showError);
   $('mini-btn').addEventListener('click', safely(() => invoke('open_mini')));
   $('milestone-close').addEventListener('click', () => { $('milestone').hidden = true; });
   await listen('milestone', (event) => {

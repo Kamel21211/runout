@@ -2,6 +2,7 @@
 //! MPRIS on Linux, AppleScript on macOS. No login or token is involved.
 
 use anyhow::Result;
+use serde::{Deserialize, Serialize};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 #[cfg(target_os = "linux")]
@@ -20,7 +21,39 @@ const ART_READS: u8 = 5;
 const SPOTIFY_PLAYERS: [&str; 4] = ["spotify", "spotifast", "rustify", "ncspot"];
 const MAX_ART_BYTES: u64 = 4 * 1024 * 1024;
 
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Repeat {
+    Off,
+    All,
+    One,
+}
+
+/// Something the user asks the player to do.
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
+#[serde(tag = "action", content = "to", rename_all = "lowercase")]
+pub enum Control {
+    Toggle,
+    Next,
+    Previous,
+    Repeat(Repeat),
+    Shuffle(bool),
+    /// Position in the song, in milliseconds.
+    Seek(i64),
+}
+
+/// What this player lets Runout change. A missing state means it cannot.
+#[derive(Clone, Copy, Debug, Default, Serialize)]
+pub struct Controls {
+    pub repeat: Option<Repeat>,
+    pub shuffle: Option<bool>,
+    pub seek: bool,
+    /// macOS only knows repeating on or off.
+    pub repeat_one: bool,
+}
+
 pub struct Snapshot {
+    pub controls: Controls,
     pub track: String,
     pub artist: String,
     pub album: String,
@@ -88,6 +121,11 @@ impl Player {
             }
         }
         Ok(Some(snapshot))
+    }
+
+    /// Asks the player being followed to do something.
+    pub fn control(&mut self, control: Control) -> Result<()> {
+        self.backend.control(control, &mut self.app)
     }
 
     pub fn art(&self) -> Option<&[u8]> {

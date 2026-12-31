@@ -1,6 +1,6 @@
 //! Windows: the system media controls.
 
-use super::{choose, is_spotify_player, now_ms, Snapshot, MAX_ART_BYTES};
+use super::{choose, is_spotify_player, now_ms, Control, Controls, Repeat, Snapshot, MAX_ART_BYTES};
 use anyhow::{Context, Result};
 use windows::Media::Control::{
     GlobalSystemMediaTransportControlsSession as MediaSession,
@@ -8,7 +8,26 @@ use windows::Media::Control::{
     GlobalSystemMediaTransportControlsSessionMediaProperties as Properties,
     GlobalSystemMediaTransportControlsSessionPlaybackStatus as Status,
 };
+use windows::Media::MediaPlaybackAutoRepeatMode as RepeatMode;
 use windows::Storage::Streams::DataReader;
+
+/// A player that does not report a setting does not let it be changed.
+fn controls(session: &MediaSession) -> Result<Controls> {
+    let info = session.GetPlaybackInfo()?;
+    let allowed = info.Controls()?;
+    let repeat = info.AutoRepeatMode().and_then(|mode| mode.Value()).ok().map(|mode| match mode {
+        RepeatMode::Track => Repeat::One,
+        RepeatMode::List => Repeat::All,
+        _ => Repeat::Off,
+    });
+    let shuffle = info.IsShuffleActive().and_then(|active| active.Value()).ok();
+    Ok(Controls {
+        repeat: repeat.filter(|_| allowed.IsRepeatEnabled().unwrap_or(false)),
+        shuffle: shuffle.filter(|_| allowed.IsShuffleEnabled().unwrap_or(false)),
+        seek: allowed.IsPlaybackPositionEnabled().unwrap_or(false),
+        repeat_one: true,
+    })
+}
 
 /// Milliseconds between 1601 (Windows time) and 1970 (Unix time).
 const EPOCH_GAP_MS: i64 = 11_644_473_600_000;
@@ -55,6 +74,7 @@ impl Backend {
             position_ms = position_ms.min(duration_ms);
         }
         let snapshot = Snapshot {
+            controls: controls(&session)?,
             track: media.Title()?.to_string_lossy(),
             artist: media.Artist()?.to_string_lossy(),
             album: media.AlbumTitle()?.to_string_lossy(),
@@ -64,6 +84,25 @@ impl Backend {
         };
         self.media = Some(media);
         Ok(Some(snapshot))
+    }
+
+    pub fn control(&mut self, control: Control, last: &mut String) -> Result<()> {
+        let session = self.session(last)?.context("Spotify is not open on this PC")?;
+        let asked = match control {
+            Control::Toggle => session.TryTogglePlayPauseAsync()?,
+            Control::Next => session.TrySkipNextAsync()?,
+            Control::Previous => session.TrySkipPreviousAsync()?,
+            Control::Shuffle(on) => session.TryChangeShuffleActiveAsync(on)?,
+            Control::Repeat(repeat) => session.TryChangeAutoRepeatModeAsync(match repeat {
+                Repeat::Off => RepeatMode::None,
+                Repeat::All => RepeatMode::List,
+                Repeat::One => RepeatMode::Track,
+            })?,
+            // Windows counts in units of 100 nanoseconds.
+            Control::Seek(ms) => session.TryChangePlaybackPositionAsync(ms.max(0) * 10_000)?,
+        };
+        anyhow::ensure!(asked.join()?, "the player did not accept that");
+        Ok(())
     }
 
     pub fn art(&mut self) -> Result<Vec<u8>> {

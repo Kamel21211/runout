@@ -1,7 +1,7 @@
 //! Linux: players announce themselves over D-Bus (MPRIS).
 
-use super::{choose, is_spotify_player, load_art, Snapshot};
-use anyhow::Result;
+use super::{choose, is_spotify_player, load_art, Control, Controls, Repeat, Snapshot};
+use anyhow::{Context, Result};
 use std::collections::HashMap;
 use zbus::blocking::{fdo::DBusProxy, Connection};
 use zbus::zvariant::{OwnedValue, Value};
@@ -68,7 +68,19 @@ fn snapshot(properties: &Properties) -> (Snapshot, String) {
     let duration_ms = data.get("mpris:length").and_then(|v| v.parse::<i64>().ok()).unwrap_or(0) / 1000;
     let mut take = |name: &str| data.remove(name).unwrap_or_default();
     let art = take("mpris:artUrl");
+    let repeat = get("LoopStatus").map(text).and_then(|status| match status.as_str() {
+        "None" => Some(Repeat::Off),
+        "Playlist" => Some(Repeat::All),
+        "Track" => Some(Repeat::One),
+        _ => None,
+    });
+    let shuffle = get("Shuffle").and_then(|v| match inner(v) {
+        Value::Bool(on) => Some(*on),
+        _ => None,
+    });
+    let seek = matches!(get("CanSeek").map(inner), Some(Value::Bool(true)));
     let song = Snapshot {
+        controls: Controls { repeat, shuffle, seek, repeat_one: true },
         track: take("xesam:title"),
         artist: take("xesam:artist"),
         album: take("xesam:album"),
@@ -106,6 +118,43 @@ impl Backend {
             self.art_url = art;
             song
         }))
+    }
+
+    pub fn control(&mut self, control: Control, last: &mut String) -> Result<()> {
+        let current = self.read(last)?.context("Spotify is not open on this computer")?;
+        let connection = self.connection.as_ref().context("no session bus")?;
+        // `read` just stored the followed player's lower-cased bus name.
+        let name = DBusProxy::new(connection)?
+            .list_names()?
+            .into_iter()
+            .find(|name| name.as_str().to_ascii_lowercase() == *last)
+            .context("the player has closed")?;
+        let name = name.as_str();
+        let call = |method: &str| connection.call_method(Some(name), PATH, Some(PLAYER), method, &());
+        let set = |property: &str, value: Value| {
+            let body = (PLAYER, property, value);
+            connection.call_method(Some(name), PATH, Some("org.freedesktop.DBus.Properties"), "Set", &body)
+        };
+        match control {
+            Control::Toggle => call("PlayPause")?,
+            Control::Next => call("Next")?,
+            Control::Previous => call("Previous")?,
+            Control::Shuffle(on) => set("Shuffle", Value::from(on))?,
+            Control::Repeat(repeat) => set(
+                "LoopStatus",
+                Value::from(match repeat {
+                    Repeat::Off => "None",
+                    Repeat::All => "Playlist",
+                    Repeat::One => "Track",
+                }),
+            )?,
+            // Seek is relative and in microseconds.
+            Control::Seek(ms) => {
+                let offset = (ms.max(0) - current.position_ms) * 1000;
+                connection.call_method(Some(name), PATH, Some(PLAYER), "Seek", &(offset,))?
+            }
+        };
+        Ok(())
     }
 
     pub fn art(&mut self) -> Result<Vec<u8>> {

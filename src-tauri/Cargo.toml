@@ -1,6 +1,6 @@
 [package]
 name = "runout"
-version = "1.1.1"
+version = "1.2.0"
 edition = "2021"
 
 [build-dependencies]
@@ -26,7 +26,7 @@ image = { version = "0.25", default-features = false, features = ["jpeg", "png"]
 base64 = "0.23.1"
 
 [target.'cfg(windows)'.dependencies]
-windows = { version = "0.101.0", features = ["Media_Control", "Storage_Streams", "Foundation"] }
+windows = { version = "0.101.0", features = ["Media", "Media_Control", "Storage_Streams", "Foundation"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 zbus = "5"
