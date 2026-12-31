@@ -205,3 +205,17 @@ button.play-song { border: 0; padding: 0 6px; font-size: 12px; line-height: 1.6;
 .top { column-gap: 14px; }
 .tabs { gap: 0; }
 .tabs button { padding: 6px 8px; }
+.mark { display: flex; align-items: center; gap: 10px; }
+.record { width: 26px; height: 26px; border-radius: 50%; flex: none;
+  background: radial-gradient(circle, var(--field) 0 8%, var(--hot) 9% 34%, transparent 35%),
+    conic-gradient(from 40deg, transparent 0 12%, rgba(242, 239, 230, .45) 16%, transparent 22% 62%, rgba(242, 239, 230, .45) 66%, transparent 72%),
+    repeating-radial-gradient(circle, var(--ink) 0 1.5px, #252e9e 2px 2.5px); }
+.record.spinning { animation: spin 1.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .record.spinning { animation: none; } }
+.window-buttons { position: fixed; top: 0; right: 0; z-index: 10; display: flex; }
+.window-buttons button { width: 44px; height: 30px; padding: 0; border: 0; display: grid; place-items: center; background: none; color: var(--bone); }
+.window-buttons button:hover { background: var(--bone); color: var(--ink); }
+.window-buttons #win-close:hover { background: var(--hot); color: var(--ink); }
+.window-buttons svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.6; }
+.frameless .top { padding-top: 30px; padding-bottom: 14px; user-select: none; }

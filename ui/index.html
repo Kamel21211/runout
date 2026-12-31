@@ -7,8 +7,13 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <div id="window-buttons" class="window-buttons" hidden>
+    <button type="button" id="win-min" aria-label="Minimise" title="Minimise"><svg viewBox="0 0 12 12"><path d="M1 6h10"/></svg></button>
+    <button type="button" id="win-max" aria-label="Maximise" title="Maximise"><svg viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.5"/></svg></button>
+    <button type="button" id="win-close" aria-label="Close to tray" title="Close to tray"><svg viewBox="0 0 12 12"><path d="M2 2l8 8M10 2l-8 8"/></svg></button>
+  </div>
   <header class="top">
-    <div class="mark">runout</div>
+    <div class="mark"><i class="record" id="record" aria-hidden="true"></i>runout</div>
     <nav class="tabs" id="tabs" aria-label="Pages">
       <button type="button" data-go="now" aria-current="page">Now</button>
       <button type="button" data-go="timeline">Timeline</button>
@@ -259,6 +264,7 @@
 
   <div id="drop" class="drop" hidden>Drop your Spotify files</div>
   <script src="strip.js"></script>
+  <script src="titlebar.js"></script>
   <script src="controls.js"></script>
   <script src="play.js"></script>
   <script src="insights.js"></script>

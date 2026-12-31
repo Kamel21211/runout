@@ -107,6 +107,11 @@ fn main() {
             #[cfg(windows)]
             name_for_notifications(&app.config().identifier);
             service::start(app.handle())?;
+            // The page draws its own title bar. macOS keeps the native one.
+            #[cfg(not(target_os = "macos"))]
+            if let Some(window) = app.get_webview_window("main") {
+                window.set_decorations(false)?;
+            }
             if let Err(e) = build_tray(app) {
                 eprintln!("no tray icon: {e}");
             }

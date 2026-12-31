@@ -2,6 +2,7 @@
 
 ## 1.2.0
 
+- Runout draws its own title bar, with a record that spins while music plays (Windows and Linux).
 - Play any song in your history with its ▶ button: it opens in Spotify, or starts at once if you link your account.
 - A Play page that searches all of Spotify, for Premium users who link their own developer app.
 - Control Spotify on this computer from the Now page and the mini player: play and pause, next, previous, shuffle, repeat off / all / one, and click the progress bar to jump.

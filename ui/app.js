@@ -249,6 +249,7 @@ function onTick(now) {
   $('now').classList.toggle('idle', !active);
   $('now').classList.toggle('elsewhere', Boolean(elsewhere));
   $('status').className = `status${now.playing || elsewhere ? ' on' : ''}`;
+  $('record').classList.toggle('spinning', now.playing);
   $('status').textContent = now.playing ? 'Counting now'
     : elsewhere ? 'Playing on another device'
     : sync.busy ? 'Downloading your history from ListenBrainz'
