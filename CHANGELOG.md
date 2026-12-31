@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.1
+
+- The mini player has no title bar. Drag it from anywhere; close it with the × or Esc.
+
 ## 1.1.0
 
 - New **Insights** page: milestones, your listening clock, year against year and the song of each month.

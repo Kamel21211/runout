@@ -14,6 +14,12 @@ function show(now) {
 }
 
 async function start() {
+  const win = window.__TAURI__.window.getCurrentWindow();
+  document.addEventListener('mousedown', (event) => {
+    if (event.button === 0 && !event.target.closest('button')) win.startDragging();
+  });
+  $('close').addEventListener('click', () => win.close());
+  document.addEventListener('keydown', (event) => { if (event.key === 'Escape') win.close(); });
   await window.__TAURI__.event.listen('tick', (event) => show(event.payload));
   show(await window.__TAURI__.core.invoke('get_now'));
 }

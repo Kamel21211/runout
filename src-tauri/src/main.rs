@@ -38,6 +38,8 @@ async fn open_mini(app: AppHandle) -> Result<(), String> {
         .resizable(false)
         .maximizable(false)
         .always_on_top(true)
+        // No title bar: the page drags the window and closes it.
+        .decorations(false)
         .build()
         .map(|_| ())
         .map_err(|e| e.to_string())

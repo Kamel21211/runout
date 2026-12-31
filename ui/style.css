@@ -173,3 +173,8 @@ body.mini.playing { background: var(--hot); color: var(--ink); }
 .mini h2 { font-size: 24px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mini p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mini .progress { margin-block: 6px 4px; }
+.mini { cursor: grab; user-select: none; }
+.mini img { pointer-events: none; }
+.mini #close { position: absolute; top: 4px; right: 6px; border: 0; padding: 0 6px; font-size: 18px; line-height: 1.2; color: inherit; cursor: pointer; }
+.mini #close:hover { background: var(--ink); color: var(--bone); }
+.mini h2 { padding-right: 24px; }
