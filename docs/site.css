@@ -30,3 +30,35 @@ footer { padding-block: 34px; }
 .prose pre { background: var(--ink); padding: 16px; overflow-x: auto; }
 .prose table { border-collapse: collapse; width: 100%; }
 .prose th, .prose td { border-bottom: 1px solid #ffffff44; padding: 8px 10px 8px 0; text-align: left; }
+
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+.guide h3 { font: 800 24px/1.1 Anybody, sans-serif; font-stretch: 120%; margin: 0 0 6px; }
+.guide section { padding-block: clamp(32px, 5vw, 64px); }
+.jump { flex-wrap: wrap; gap: 10px; }
+.jump a { border: 1px solid var(--bone); padding: 8px 14px; text-decoration: none; }
+.jump a:hover { background: var(--bone); color: var(--ink); }
+.step { display: grid; grid-template-columns: minmax(70px, 220px) minmax(0, 760px); gap: clamp(12px, 3vw, 40px); }
+.num { font: 900 clamp(90px, 18vw, 260px)/.8 Anybody, sans-serif; font-stretch: 55%; color: var(--orange); }
+.systems { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 22px; }
+.systems > div { border-top: 3px solid var(--ink); padding-top: 10px; }
+.track { list-style: none; padding: 0; counter-reset: side; }
+.track li { position: relative; padding: 10px 0 10px 3.6em; border-bottom: 1px solid #0b116033; counter-increment: side; }
+.track li::before { content: "A" counter(side); position: absolute; left: 0; font-weight: 700; }
+.note { border-left: 6px solid var(--orange); padding: 4px 0 4px 16px; }
+.small { font-size: 12px; }
+code { font-family: Azeret, monospace; font-weight: 700; overflow-wrap: anywhere; }
+details { border-bottom: 1px solid currentColor; max-width: 860px; }
+summary { cursor: pointer; padding: 16px 0; font: 800 clamp(20px, 2.6vw, 28px)/1.2 Anybody, sans-serif; font-stretch: 90%; }
+summary:focus-visible { outline: 3px solid var(--orange); }
+details > :not(summary) { max-width: 68ch; }
+dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 22px; }
+dt { font-weight: 700; }
+dd { margin: 0; }
+@media (max-width: 620px) { .step { grid-template-columns: 1fr; } }
+.guide main { padding-inline: 0; }
+.guide .step { grid-template-columns: minmax(60px, 130px) minmax(0, 820px); }
+.guide .systems { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+.guide .num { font-size: clamp(90px, 14vw, 190px); }
+.guide h1 { max-width: 14ch; }
+@media (max-width: 620px) { .guide .step { grid-template-columns: 1fr; } }

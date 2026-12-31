@@ -148,3 +148,28 @@ button.link:hover { background: none; color: var(--hot); }
 .first-run { padding: 18px 0 0; color: var(--soft); }
 #lastfm { border-top: 1px solid var(--ink); }
 .artists b { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+
+.update { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; background: var(--bone); color: var(--ink); padding: 10px var(--gap); }
+.update[hidden] { display: none; }
+.update button:not(.link) { color: var(--bone); background: var(--ink); border-color: var(--ink); }
+.backfill button { justify-self: start; margin-top: 10px; }
+.backfill p + p { margin-top: 10px; }
+
+.marks { display: flex; flex-wrap: wrap; gap: 0 28px; margin-top: 22px; }
+.marks b { display: block; font: 800 30px/1.1 Anybody, sans-serif; font-stretch: 70%; }
+.marks span { color: var(--soft); font-size: 11px; }
+.marks li { padding-block: 8px; }
+.clock { display: grid; grid-template-columns: 38px repeat(24, 1fr); gap: 3px; align-items: center; font-size: 11px; color: var(--soft); }
+.clock i { display: block; aspect-ratio: 1; max-height: 34px; width: 100%; background: color-mix(in srgb, var(--hot) calc(var(--heat) * 100%), var(--deep)); }
+.clock .hour { overflow: visible; white-space: nowrap; }
+select { font: inherit; color: var(--bone); background: var(--field); border: 1px solid var(--bone); padding: 6px 10px; }
+.movers { margin-top: 32px; }
+.month-songs th:first-child { width: 110px; }
+.month-songs th:last-child { width: 60px; }
+body.mini { display: flex; gap: 12px; align-items: center; padding: 12px; height: 100vh; overflow: hidden; background: var(--deep); }
+body.mini.playing { background: var(--hot); color: var(--ink); }
+.mini img { width: 92px; height: 92px; object-fit: cover; flex: none; }
+.mini-text { flex: 1; min-width: 0; }
+.mini h2 { font-size: 24px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mini p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mini .progress { margin-block: 6px 4px; }

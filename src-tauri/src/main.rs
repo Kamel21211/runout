@@ -3,6 +3,7 @@
 mod csv_import;
 mod db;
 mod import;
+mod insights;
 mod lastfm;
 mod lastfm_sync;
 mod listenbrainz;
@@ -13,15 +14,50 @@ mod stats;
 mod sync;
 mod synced;
 mod tracker;
+mod updater;
 
 use tauri::{
     menu::{Menu, MenuItem},
     tray::{MouseButton, TrayIconBuilder, TrayIconEvent},
-    AppHandle, Manager, WindowEvent,
+    AppHandle, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent,
 };
 use tauri_plugin_autostart::MacosLauncher;
 
 const HIDDEN_FLAG: &str = "--hidden";
+const MINI: &str = "mini";
+
+/// A small window that stays on top. Async, or creating it deadlocks on Windows.
+#[tauri::command]
+async fn open_mini(app: AppHandle) -> Result<(), String> {
+    if let Some(window) = app.get_webview_window(MINI) {
+        return window.set_focus().map_err(|e| e.to_string());
+    }
+    WebviewWindowBuilder::new(&app, MINI, WebviewUrl::App("mini.html".into()))
+        .title("Runout")
+        .inner_size(360.0, 118.0)
+        .resizable(false)
+        .maximizable(false)
+        .always_on_top(true)
+        .build()
+        .map(|_| ())
+        .map_err(|e| e.to_string())
+}
+
+/// Windows only shows notifications from apps it knows by name; the portable
+/// copy has no installer to register it.
+#[cfg(windows)]
+fn name_for_notifications(identifier: &str) {
+    use std::os::windows::process::CommandExt;
+    const NO_CONSOLE: u32 = 0x0800_0000;
+    let key = format!(r"HKCU\Software\Classes\AppUserModelId\{identifier}");
+    let added = std::process::Command::new("reg")
+        .args(["add", &key, "/v", "DisplayName", "/d", "Runout", "/f"])
+        .creation_flags(NO_CONSOLE)
+        .output();
+    if let Err(e) = added {
+        eprintln!("notifications may not show: {e}");
+    }
+}
 
 fn show_window(app: &AppHandle) {
     if let Some(window) = app.get_webview_window("main") {
@@ -60,9 +96,13 @@ fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| show_window(app)))
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, Some(vec![HIDDEN_FLAG])))
         .setup(|app| {
+            updater::clean_up();
+            #[cfg(windows)]
+            name_for_notifications(&app.config().identifier);
             service::start(app.handle())?;
             if let Err(e) = build_tray(app) {
                 eprintln!("no tray icon: {e}");
@@ -73,7 +113,8 @@ fn main() {
             Ok(())
         })
         .on_window_event(|window, event| {
-            if let WindowEvent::CloseRequested { api, .. } = event {
+            // The main window hides to the tray; the mini player really closes.
+            if let (WindowEvent::CloseRequested { api, .. }, "main") = (event, window.label()) {
                 api.prevent_close();
                 let _ = window.hide();
             }
@@ -87,7 +128,12 @@ fn main() {
             service::connect_listenbrainz,
             service::disconnect_listenbrainz,
             service::connect_lastfm,
-            service::disconnect_lastfm
+            service::disconnect_lastfm,
+            open_mini,
+            insights::get_insights,
+            insights::get_comparison,
+            updater::check_update,
+            updater::install_update
         ])
         .run(tauri::generate_context!())
         .expect("Runout could not start");

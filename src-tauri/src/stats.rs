@@ -97,7 +97,7 @@ struct Group<'a> {
 
 fn rank<'a>(plays: &[&'a Play], key: impl Fn(&'a Play) -> Option<(&'a str, &'a str)>) -> Vec<Ranked> {
     let mut groups: HashMap<(String, String), Group> = HashMap::new();
-    for &p in plays {
+    for &p in plays.iter().filter(|p| !p.is_unnamed()) {
         let Some(spelling) = key(p) else { continue };
         let group = groups.entry(folded(spelling.0, spelling.1)).or_default();
         group.ms += p.ms;

@@ -1,6 +1,6 @@
 [package]
 name = "runout"
-version = "1.0.0"
+version = "1.1.0"
 edition = "2021"
 
 [build-dependencies]
@@ -12,8 +12,10 @@ tauri-plugin-dialog = "2"
 tauri-plugin-opener = "2"
 tauri-plugin-autostart = "2"
 tauri-plugin-single-instance = "2"
+tauri-plugin-notification = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+sha2 = "0.10"
 anyhow = "1"
 ureq = "3"
 rusqlite = { version = "0.44.0", features = ["bundled"] }

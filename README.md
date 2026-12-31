@@ -7,7 +7,7 @@
 Minutes, plays, streaks, top artists, songs and albums, and every single play on a timeline.<br>
 A small app for Windows, macOS and Linux that keeps your history on your own computer.
 
-[**⬇ Download the latest version**](https://github.com/Kamel21211/runout/releases/latest) · [Website](https://kamel21211.github.io/runout/) · [Tutorial](docs/tutorial.md) · [♥ Donate](https://github.com/sponsors/Kamel21211)
+[**⬇ Download the latest version**](https://github.com/Kamel21211/runout/releases/latest) · [Website](https://kamel21211.github.io/runout/) · [Tutorial](https://kamel21211.github.io/runout/tutorial.html) · [♥ Donate](https://github.com/sponsors/Kamel21211)
 
 ![Runout showing a paused song above 183,500 lifetime minutes](docs/img/hero.png)
 
@@ -33,6 +33,8 @@ A small app for Windows, macOS and Linux that keeps your history on your own com
 | **Most played** | Top artists, songs and albums for 7 days, 28 days, a year or all time |
 | **Long run** | Minutes month by month, and a table by year |
 | **Ledger** | Every play, searchable by song, artist or album |
+| **Insights** | Milestones, listening clock, year against year, song of each month |
+| **Mini player** | Small always-on-top window with cover, song and today's minutes |
 | **Sources** | Spotify and CSV file import, ListenBrainz and Last.fm sync, start with Windows |
 
 ![Every play on a day by hour timeline](docs/img/timeline.png)
@@ -58,9 +60,11 @@ The Windows version is the one used and checked by hand. The macOS and Linux ver
 2. Install it. On Linux, `chmod +x` the AppImage and run it.
 3. Play a song in Spotify.
 
+Runout tells you when a new version is out and updates from inside the app. The only thing it asks GitHub is what the latest release is.
+
 Nothing is code-signed. Windows: **More info → Run anyway**. macOS: right-click the app and choose **Open**, or allow it under **System Settings → Privacy & Security**, and let it control Spotify when asked. Or [build it yourself](#build-from-source).
 
-To bring in your past and your phone, follow the [tutorial](docs/tutorial.md).
+To bring in your past and your phone, follow the [tutorial](https://kamel21211.github.io/runout/tutorial.html).
 
 ## How it gets your history
 

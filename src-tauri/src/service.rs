@@ -10,6 +10,7 @@ use crate::stats::{self, Dashboard, DayRow};
 use crate::tracker::{self, Observation, Session};
 use crate::csv_import;
 use crate::import;
+use crate::insights;
 use crate::model::{Play, Source};
 use base64::{engine::general_purpose::STANDARD as BASE64, Engine};
 use chrono::{Local, TimeZone};
@@ -121,8 +122,15 @@ fn track_forever(app: AppHandle, state: Arc<AppState>) {
     let mut player = Player::default();
     let last = lock(&state.db).last_live().ok().flatten();
     let mut session = last.and_then(|play| Session::resume(&play, now_ms()));
+    let mut milestone = None;
+    // The page needs a moment to start listening.
+    let mut warm_up = 5_u8;
     loop {
         let now = tick(&mut player, &mut session, &state);
+        warm_up = warm_up.saturating_sub(1);
+        if warm_up == 0 && now.error.is_none() {
+            insights::announce(&app, &state, now.total_ms, &mut milestone);
+        }
         *lock(&state.now) = now.clone();
         // Failing to reach the window is harmless; counting continues.
         let _ = app.emit("tick", now);
@@ -254,6 +262,8 @@ fn all_plays(state: &AppState) -> Result<Vec<Play>, String> {
 pub struct DashboardReply {
     dashboard: Dashboard,
     imported: bool,
+    /// The all-time export is in, not just the last year.
+    extended: bool,
     today_ms: i64,
 }
 
@@ -268,6 +278,7 @@ pub fn get_dashboard(state: Shared, days: Option<u64>) -> Result<DashboardReply,
     let db = lock(&state.db);
     Ok(DashboardReply {
         imported: db.has_file_history().map_err(text)?,
+        extended: plays.iter().any(|p| p.source == Source::Extended),
         today_ms: db.totals(today_start()).map_err(text)?.today_ms,
         dashboard: stats::dashboard(&plays, &Local, now_ms(), days),
     })

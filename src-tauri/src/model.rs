@@ -32,5 +32,13 @@ impl Source {
     }
 }
 
+impl Play {
+    /// Spotify's files call songs it can no longer name "Unknown Track". Their
+    /// minutes count, but they are not one song or one artist to rank.
+    pub fn is_unnamed(&self) -> bool {
+        self.artist == "Unknown Artist" || self.track == "Unknown Track"
+    }
+}
+
 /// Spotify counts a stream after 30 seconds; this app uses the same line.
 pub const COUNTED_PLAY_MS: i64 = 30_000;

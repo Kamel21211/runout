@@ -6,7 +6,7 @@ const $ = (id) => document.getElementById(id);
 
 const PAGE = 50;
 const LEDGER_MAX = 5000;
-const REQUESTED_KEY = 'export-requested';
+const UPDATE_EVERY_MS = 6 * 60 * 60 * 1000;
 const PAGE_KEY = 'page';
 let page = 'now';
 const REFRESH_MS = 60000;
@@ -18,14 +18,20 @@ let totalMs = 0;
 let revision = '';
 let lastRefresh = 0;
 let pending = null;
-let hasFiles = true;
+let hasFiles = false;
+let hasExtended = false;
+let lastUpdateCheck = 0;
+let dismissed = null;
 let account = null;
 let lastfmUser = null;
 
-// One setup panel at a time: phone sync first, the full export once synced.
+// The Spotify guide stays until the all-time export is in.
 function showPanels() {
   $('phone').hidden = Boolean(account);
-  $('backfill').hidden = hasFiles || !(account || lastfmUser) || localStorage.getItem(REQUESTED_KEY) === 'yes';
+  $('backfill').hidden = hasExtended;
+  $('backfill-state').textContent = hasFiles
+    ? 'You have added the last year. The all-time history adds every earlier year, with albums.'
+    : 'Spotify keeps every play you ever made. You have to ask for it.';
   $('synced-line').hidden = !account;
   $('lastfm').hidden = Boolean(lastfmUser);
   $('lastfm-line').hidden = !lastfmUser;
@@ -137,11 +143,12 @@ function fillMonths(months) {
 }
 
 async function refreshDashboard() {
-  const { dashboard: d, imported, today_ms: todayMs } = await invoke('get_dashboard', { days: rangeDays });
+  const { dashboard: d, imported, extended, today_ms: todayMs } = await invoke('get_dashboard', { days: rangeDays });
   renderFacts(d, todayMs);
   $('since').textContent = d.first_at ? `since ${day(d.first_at)}` : 'counting starts with your first song';
   $('first-run').hidden = d.active_days > 0;
   hasFiles = imported;
+  hasExtended = extended;
   showPanels();
   $('range-line').textContent = `${num(mins(d.range.ms))} minutes · ${plural(d.range.plays, 'play')} · ${plural(d.range.tracks, 'song')} · ${plural(d.range.artists, 'artist')}`;
   renderArtists(d.top_artists);
@@ -184,7 +191,8 @@ async function refreshLedger() {
 async function refreshAll() {
   lastRefresh = Date.now();
   // Only the page on screen needs its heavy view; the others load when opened.
-  const extra = page === 'timeline' ? refreshStrip() : page === 'ledger' ? refreshLedger() : null;
+  const loaders = { timeline: refreshStrip, ledger: refreshLedger, insights: Insights.refresh };
+  const extra = loaders[page]?.();
   await Promise.all([refreshDashboard(), extra]);
 }
 
@@ -294,6 +302,13 @@ async function start() {
   pickGroup('range', (value) => { rangeDays = value ? Number(value) : null; return refreshDashboard(); });
   pickGroup('strip-range', (value) => { stripDays = Number(value); return refreshStrip(); });
   Strip.attachTip($('strip'), $('tip'));
+  Insights.attach();
+  $('mini-btn').addEventListener('click', safely(() => invoke('open_mini')));
+  $('milestone-close').addEventListener('click', () => { $('milestone').hidden = true; });
+  await listen('milestone', (event) => {
+    $('milestone-text').textContent = `You passed ${num(event.payload)} minutes of music.`;
+    $('milestone').hidden = false;
+  });
   $('first-sources').addEventListener('click', () => showPage('sources'));
   $('tabs').addEventListener('click', (event) => {
     const tab = event.target.closest('button');
@@ -306,10 +321,9 @@ async function start() {
   });
   $('more').addEventListener('click', () => { ledgerLimit += PAGE; safely(refreshLedger)(); });
   $('privacy-btn').addEventListener('click', safely(() => invoke('plugin:opener|open_url', { url: 'https://www.spotify.com/account/privacy/' })));
-  $('requested-btn').addEventListener('click', () => {
-    localStorage.setItem(REQUESTED_KEY, 'yes');
-    showPanels();
-  });
+  $('update-now').addEventListener('click', installUpdate);
+  $('update-later').addEventListener('click', () => { $('update').hidden = true; dismissed = $('update').dataset.version; });
+  $('update-check').addEventListener('click', () => { dismissed = null; checkUpdate(true); });
   $('import-btn').addEventListener('click', safely(async () => {
     const options = { multiple: true, filters: [{ name: 'Spotify data', extensions: ['zip', 'json', 'csv'] }] };
     await importPaths(await invoke('plugin:dialog|open', { options }));
@@ -358,12 +372,50 @@ async function start() {
   await listen('synced', refreshSoon);
   // Reopening from the tray may be on a new day, with nothing else to trigger a redraw.
   window.addEventListener('focus', refreshSoon);
+  window.addEventListener('focus', () => checkUpdate(false));
+  setInterval(() => checkUpdate(false), UPDATE_EVERY_MS);
   await listen('tick', (event) => onTick(event.payload));
 
   await document.fonts.ready;
   $('autostart').checked = await invoke('plugin:autostart|is_enabled');
   onTick(await invoke('get_now'));
   showPage(localStorage.getItem(PAGE_KEY));
+  $('version').textContent = await invoke('plugin:app|version');
+  checkUpdate(false);
+}
+
+// Asked on opening, then every few hours. Being offline is not worth a message unless asked.
+async function checkUpdate(asked) {
+  if (!asked && Date.now() - lastUpdateCheck < UPDATE_EVERY_MS) return;
+  lastUpdateCheck = Date.now();
+  if (asked) $('update-result').textContent = 'Checking…';
+  try {
+    const found = await invoke('check_update');
+    if (asked) $('update-result').textContent = found ? `Version ${found.version} is available.` : 'You have the latest version.';
+    if (!found || found.version === dismissed) return;
+    $('update').dataset.version = found.version;
+    $('update').dataset.restarts = found.restarts;
+    $('update-text').textContent = `Runout ${found.version} is available. You have ${found.current}. Your history stays as it is.`;
+    $('update-now').disabled = false;
+    $('update').hidden = false;
+  } catch (error) {
+    if (asked) $('update-result').textContent = `Could not check: ${error}`;
+    else lastUpdateCheck = 0;
+  }
+}
+
+async function installUpdate() {
+  $('update-now').disabled = true;
+  $('update-text').textContent = 'Downloading the update…';
+  try {
+    await invoke('install_update');
+    $('update-text').textContent = $('update').dataset.restarts === 'true'
+      ? 'Installed. Runout is restarting…'
+      : 'Downloaded. Finish in the installer that opened, then start Runout again.';
+  } catch (error) {
+    $('update-text').textContent = `Update failed: ${error}`;
+    $('update-now').disabled = false;
+  }
 }
 
 start().catch(showError);

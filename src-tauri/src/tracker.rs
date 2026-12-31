@@ -88,12 +88,13 @@ impl Session {
         self.track == obs.track && self.artist == obs.artist
     }
 
-    /// Repeat-one: same song, but the needle jumped from the end to the start.
+    /// Repeat-one, "previous" or a drag back: the same song went back to its start
+    /// after enough of it was heard to count, so this is another play of it.
     fn restarted(&self, obs: &Observation) -> bool {
         obs.duration_ms > 0
             && self.listened_ms >= COUNTED_PLAY_MS.min(obs.duration_ms / 2)
-            && self.position_ms >= obs.duration_ms - RESTART_WINDOW_MS
             && obs.position_ms < RESTART_WINDOW_MS
+            && self.position_ms > obs.position_ms + RESTART_WINDOW_MS
     }
 
     fn resumed_after_break(&self, obs: &Observation) -> bool {
@@ -206,6 +207,20 @@ mod tests {
         let mut list: Vec<_> = (0..=98).map(|s| Some(obs(s, "x", true, s))).collect();
         list.extend((0..=40).map(|s| Some(obs(99 + s, "x", true, s))));
         assert_eq!(run(&list).len(), 2);
+    }
+
+    #[test]
+    fn going_back_to_the_start_midway_makes_two_plays() {
+        let mut list: Vec<_> = (0..=60).map(|s| Some(obs(s, "x", true, s))).collect();
+        list.extend((0..=40).map(|s| Some(obs(61 + s, "x", true, s))));
+        assert_eq!(run(&list).iter().map(|p| p.ms).collect::<Vec<_>>(), vec![61_000, 40_000]);
+    }
+
+    #[test]
+    fn going_back_within_the_first_half_minute_stays_one_play() {
+        let mut list: Vec<_> = (0..=20).map(|s| Some(obs(s, "x", true, s))).collect();
+        list.extend((0..=40).map(|s| Some(obs(21 + s, "x", true, s))));
+        assert_eq!(run(&list).len(), 1);
     }
 
     #[test]

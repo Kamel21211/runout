@@ -14,11 +14,24 @@
       <button type="button" data-go="timeline">Timeline</button>
       <button type="button" data-go="top">Most played</button>
       <button type="button" data-go="years">Long run</button>
+      <button type="button" data-go="insights">Insights</button>
       <button type="button" data-go="ledger">Ledger</button>
       <button type="button" data-go="sources">Sources</button>
     </nav>
+    <button type="button" id="mini-btn">Mini player</button>
     <p id="status" class="status" role="status">Starting…</p>
   </header>
+
+  <div id="update" class="update" role="status" hidden>
+    <p id="update-text"></p>
+    <button type="button" id="update-now">Update now</button>
+    <button type="button" id="update-later" class="link">Later</button>
+  </div>
+
+  <div id="milestone" class="update" role="status" hidden>
+    <p id="milestone-text"></p>
+    <button type="button" id="milestone-close" class="link">Close</button>
+  </div>
 
   <main>
     <div class="page" data-page="now">
@@ -86,6 +99,38 @@
       <table class="years"><thead><tr><th>Year</th><th>Minutes</th><th>Songs played</th></tr></thead><tbody id="years"></tbody></table>
     </section>
     </div>
+    <div class="page" data-page="insights" hidden>
+    <section aria-labelledby="marks-title">
+      <div class="head"><h2 id="marks-title">Milestones</h2></div>
+      <p id="next-mark"></p>
+      <div class="progress"><i id="mark-progress"></i></div>
+      <ol class="marks" id="marks"></ol>
+    </section>
+    <section aria-labelledby="clock-title">
+      <div class="head"><h2 id="clock-title">Your listening clock</h2></div>
+      <p class="range-line" id="clock-line"></p>
+      <div class="clock" id="clock"></div>
+    </section>
+    <section id="versus" aria-labelledby="versus-title">
+      <div class="head">
+        <h2 id="versus-title">Year against year</h2>
+        <div class="actions">
+          <select id="pick-before" aria-label="First year"></select>
+          <span>against</span>
+          <select id="pick-after" aria-label="Second year"></select>
+        </div>
+      </div>
+      <div class="pair"><div id="year-before"></div><div id="year-after"></div></div>
+      <div class="pair movers">
+        <div><h3>Played more</h3><ol class="ranked" id="rose"></ol></div>
+        <div><h3>Played less</h3><ol class="ranked" id="dropped"></ol></div>
+      </div>
+    </section>
+    <section aria-labelledby="months-title">
+      <div class="head"><h2 id="months-title">Song of each month</h2></div>
+      <table class="month-songs"><thead><tr><th>Month</th><th>Song</th><th>Artist</th><th>Plays</th></tr></thead><tbody id="month-songs"></tbody></table>
+    </section>
+    </div>
     <div class="page" data-page="ledger" hidden>
     <section aria-labelledby="ledger-title">
       <div class="head">
@@ -110,7 +155,27 @@
       <p id="synced-line" hidden><span id="synced-text"></span> Minutes for synced plays are estimated from song length. <button type="button" class="link" id="disconnect">Disconnect ListenBrainz</button></p>
       <p id="lastfm-line" hidden><span id="lastfm-text"></span> <button type="button" class="link" id="lastfm-disconnect">Disconnect Last.fm</button></p>
       <p>“Add Spotify files” also takes a CSV of plays, such as a Last.fm export.</p>
+      <p>Runout <span id="version"></span> <button type="button" class="link" id="update-check">Check for updates</button> <span id="update-result"></span></p>
     </div>
+    </section>
+
+    <section id="backfill" class="backfill" aria-labelledby="backfill-title">
+      <div>
+        <h2 id="backfill-title">Get your all-time history from Spotify</h2>
+        <p id="backfill-state"></p>
+        <button id="privacy-btn" type="button">Open privacy page</button>
+      </div>
+      <ol>
+        <li>On that page, under <b>Download your data</b>, tick <b>Extended streaming history</b> and request it.</li>
+        <li>Confirm the email Spotify sends you.</li>
+        <li>Wait for the download email. It can take up to 30 days.</li>
+        <li>Download the ZIP into your <b>Downloads</b> folder. Do not unzip it.</li>
+        <li>Open Runout. It reads the ZIP by itself within a minute.</li>
+      </ol>
+      <div>
+        <p><b>Already have files?</b> Press <b>Add Spotify files</b> above, or drop them on this window.</p>
+        <p><b>Which one did you get?</b> Files named <b>Streaming_History_Audio</b> are the all-time history. Files named <b>StreamingHistory_music</b> are “Account data”: they work too, but cover only the last year.</p>
+      </div>
     </section>
 
     <section id="phone" class="panel" hidden>
@@ -149,24 +214,12 @@
       </form>
     </section>
 
-    <section id="backfill" class="backfill" hidden>
-      <h2>Your past years are still at Spotify</h2>
-      <ol>
-        <li>Open Spotify’s privacy page, tick <b>Extended streaming history</b> and request it.</li>
-        <li>Confirm the email Spotify sends. The files can take up to 30 days to arrive.</li>
-        <li>Leave the ZIP in Downloads. Runout reads it by itself.</li>
-      </ol>
-      <div>
-        <button id="privacy-btn" type="button">Open privacy page</button>
-        <button id="requested-btn" type="button">I’ve requested it</button>
-        <p>The files hold exact minutes for every play you ever made.</p>
-      </div>
-    </section>
     </div>
   </main>
 
   <div id="drop" class="drop" hidden>Drop your Spotify files</div>
   <script src="strip.js"></script>
+  <script src="insights.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

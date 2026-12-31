@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.1.0
+
+- New **Insights** page: milestones, your listening clock, year against year and the song of each month.
+- A mini player that stays on top of other windows.
+- A notification when you pass 10,000, 20,000 … 100,000, 150,000, 200,000 minutes and every 50,000 after.
+- Fixed: songs Spotify can no longer name ("Unknown Track") no longer top the lists. Their minutes still count.
+- Fixed: restarting a song before it ended added to the same play (a 4:28 song could show 8:37). It now counts as a new play.
+- Runout tells you when a new version is out and installs it from inside the app, after checking the download against the release's checksum.
+- A step-by-step guide on the Sources page for getting your all-time history from Spotify, including how to tell which files you received.
+
+Coming from 1.0.0: download 1.1.0 once by hand. It updates itself from then on.
+
 ## 1.0.0
 
 First public release, for Windows, macOS and Linux.

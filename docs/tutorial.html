@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Runout tutorial - track your Spotify listening history on Windows, Mac and Linux</title>
+  <meta name="description" content="Set up Runout in three steps: install it, play a song, add your full Spotify history. Plus phone sync, updates and fixes.">
+  <link rel="canonical" href="https://kamel21211.github.io/runout/tutorial.html">
+  <link rel="stylesheet" href="site.css">
+</head>
+<body class="guide">
+  <header>
+    <a class="mark" href="./">runout</a>
+    <nav><a href="https://github.com/Kamel21211/runout">GitHub</a><a href="https://github.com/Kamel21211/runout/releases/latest">Download</a></nav>
+  </header>
+  <main>
+    <section class="intro">
+      <h1>Set up in three steps.</h1>
+      <p class="lead">Two take a minute. The third is a request to Spotify that you make once and then forget.</p>
+      <nav class="jump" aria-label="On this page">
+        <a href="#install">1 Install</a><a href="#play">2 Play</a><a href="#history">3 History</a><a href="#more">Phone sync and more</a><a href="#help">Fixes</a>
+      </nav>
+    </section>
+
+    <section class="step bone" id="install">
+      <b class="num" aria-hidden="true">1</b>
+      <div>
+        <h2>Install</h2>
+        <div class="systems">
+          <div><h3>Windows</h3><p>Run <code>setup.exe</code>. If Windows warns you, choose <b>More info → Run anyway</b>.</p></div>
+          <div><h3>macOS</h3><p>Open the <code>.dmg</code> and drag Runout to Applications. The first time, right-click it and choose <b>Open</b>.</p></div>
+          <div><h3>Linux</h3><p>Install the <code>.deb</code> or <code>.rpm</code>, or make the <code>AppImage</code> executable and start it.</p></div>
+        </div>
+        <p><a class="button main" href="https://github.com/Kamel21211/runout/releases/latest">Get the latest version</a></p>
+        <p class="small">Nothing is code-signed. The macOS and Linux versions have not been tried on real machines yet.</p>
+      </div>
+    </section>
+
+    <section class="step" id="play">
+      <b class="num" aria-hidden="true">2</b>
+      <div>
+        <h2>Play a song</h2>
+        <p>Start Spotify on this computer. The song shows up on <b>Now</b> within a second and is counted while you hear it. 30 seconds makes it a play.</p>
+        <p>Closing the window keeps Runout counting from the tray. Tick <b>Sources → Start at login</b> so nothing is missed.</p>
+        <img src="img/now.png" width="1280" height="860" loading="lazy" alt="The Now page with the current song and lifetime minutes">
+      </div>
+    </section>
+
+    <section class="step bone" id="history">
+      <b class="num" aria-hidden="true">3</b>
+      <div>
+        <h2>Add your whole history</h2>
+        <ol class="track">
+          <li>Open <a href="https://www.spotify.com/account/privacy/">Spotify’s privacy page</a>.</li>
+          <li>Tick <b>Extended streaming history</b> and request it.</li>
+          <li>Confirm the email Spotify sends you.</li>
+          <li>Wait for the download email. It can take up to 30 days.</li>
+          <li>Save the ZIP to <b>Downloads</b>. Do not unzip it.</li>
+          <li>Open Runout. It reads the ZIP by itself.</li>
+        </ol>
+        <p class="note"><b>Got files already?</b> <code>Streaming_History_Audio</code> is the all-time history. <code>StreamingHistory_music</code> is “Account data”: it works, but covers only the last year. Either one can be dropped on the Runout window.</p>
+      </div>
+    </section>
+
+    <section id="more">
+      <h2>When you want more</h2>
+      <details>
+        <summary>Count what you play on your phone</summary>
+        <p>ListenBrainz is free and records Spotify on every device. <b>Your listening history there is public.</b> Phone minutes are estimates and arrive with a delay.</p>
+        <ol>
+          <li><a href="https://listenbrainz.org/login/">Create an account</a> and verify your email.</li>
+          <li><a href="https://listenbrainz.org/settings/music-services/details/">Connect Spotify</a> and choose to record your listening history.</li>
+          <li><a href="https://listenbrainz.org/settings/">Copy your user token</a>. Treat it like a password.</li>
+          <li>Paste it into <b>Sources</b> in Runout and press <b>Connect</b>.</li>
+        </ol>
+      </details>
+      <details>
+        <summary>Use Last.fm Pro or a CSV file</summary>
+        <p>With Last.fm Pro, <a href="https://www.last.fm/settings/applications">connect Spotify</a>, <a href="https://www.last.fm/api/account/create">create an API key</a>, then enter both details under <b>Sources</b>. This has not been tried with a real Pro account yet.</p>
+        <p><b>Add Spotify files</b> also reads a CSV with time, artist and track columns. Times without a zone are read as UTC.</p>
+      </details>
+      <details>
+        <summary>See what each page does</summary>
+        <dl>
+          <dt>Now</dt><dd>Current song, lifetime minutes, totals.</dd>
+          <dt>Timeline</dt><dd>One row per day, one mark per play.</dd>
+          <dt>Most played</dt><dd>7 days, 28 days, a year or all time.</dd>
+          <dt>Long run</dt><dd>Minutes by month and year.</dd>
+          <dt>Insights</dt><dd>Milestones, listening clock, year against year, song of each month.</dd>
+          <dt>Ledger</dt><dd>Every play, searchable.</dd>
+          <dt>Mini player</dt><dd>A small window that stays on top.</dd>
+        </dl>
+      </details>
+      <details>
+        <summary>Updates</summary>
+        <p>When a new version is out, a bar appears with <b>Update now</b>. It downloads, checks and installs it, and your history stays. On macOS and <code>.deb</code> / <code>.rpm</code>, you finish in the system installer.</p>
+        <p>From 1.0.0, download the new version once by hand.</p>
+      </details>
+      <details>
+        <summary>Back up, move or remove</summary>
+        <p>Your history is <code>Runout/data/history.db</code> in your home folder. Quit Runout from the tray and copy the <code>data</code> folder. It holds your sync token, so do not share it.</p>
+        <p>To remove: untick <b>Start at login</b>, quit, uninstall, then delete <code>Runout/data</code>.</p>
+      </details>
+    </section>
+
+    <section class="bone" id="help">
+      <h2>Something off?</h2>
+      <details>
+        <summary>“Waiting for Spotify” while music plays</summary>
+        <p>Live tracking follows the Spotify app (also spotifast, Rustify and ncspot on Windows and Linux), not the browser player.</p>
+      </details>
+      <details>
+        <summary>Phone songs are missing</summary>
+        <p>Check Spotify is connected on ListenBrainz, then wait. It can take hours.</p>
+      </details>
+      <details>
+        <summary>Totals look rough</summary>
+        <p>Add the Spotify files. They hold measured minutes.</p>
+      </details>
+      <p>Still stuck? <a href="https://github.com/Kamel21211/runout/issues">Open an issue</a>. Do not attach <code>history.db</code>.</p>
+    </section>
+  </main>
+  <footer>Not affiliated with Spotify. Spotify is a trademark of Spotify AB.</footer>
+</body>
+</html>
