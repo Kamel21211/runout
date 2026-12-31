@@ -9,7 +9,7 @@ A small app for Windows, macOS and Linux that keeps your history on your own com
 
 [**⬇ Download the latest version**](https://github.com/Kamel21211/runout/releases/latest) · [Website](https://kamel21211.github.io/runout/) · [Tutorial](https://kamel21211.github.io/runout/tutorial.html) · [♥ Donate](https://github.com/sponsors/Kamel21211)
 
-![Runout showing a paused song above 183,500 lifetime minutes](docs/img/hero.png)
+![Runout playing a song with its cover above 188,000 lifetime minutes](docs/img/hero.png)
 
 <sub>A real history in Runout. The screenshots further down use sample data.</sub>
 
@@ -22,25 +22,34 @@ A small app for Windows, macOS and Linux that keeps your history on your own com
 - **Live.** The song playing on this PC appears within a second and is counted as you hear it.
 - **Phone too.** Plays from other devices sync through ListenBrainz, including ones made while the PC was off.
 - **Yours.** History is a SQLite file on your PC. Runout has no server, no sign-up and no tracking.
+- **A player too.** Pause, skip, shuffle and repeat from the app or the mini player, and start any song with ▶.
 - **Honest numbers.** Watched and imported plays use measured time. Estimated ones are marked `≈`.
 
 ## What you get
 
 | Page | What is on it |
 |---|---|
-| **Now** | Current song with cover and position, lifetime minutes, songs, artists, albums, today, streaks, skips, biggest day |
+| **Now** | Current song with cover, position and playback controls, lifetime minutes, songs, artists, albums, today, streaks, skips, biggest day |
 | **Timeline** | Every play placed at the hour it happened: 2 weeks, 2 months or a year |
 | **Most played** | Top artists, songs and albums for 7 days, 28 days, a year or all time |
 | **Long run** | Minutes month by month, and a table by year |
 | **Ledger** | Every play, searchable by song, artist or album |
 | **Insights** | Milestones, listening clock, year against year, song of each month |
+| **Play** | Search all of Spotify and play it (Premium, with your own free Spotify app) |
 | **Mini player** | Small always-on-top window with cover, song and today's minutes |
 | **Sources** | Spotify and CSV file import, ListenBrainz and Last.fm sync, start with Windows |
 
+![The current song with its album cover and playback controls](docs/img/now.png)
+
+![Mini player with cover and controls](docs/img/mini.png)
+
+![Milestones and a weekday by hour listening clock](docs/img/insights.png)
+![Searching Spotify and playing from Runout](docs/img/play.png)
 ![Every play on a day by hour timeline](docs/img/timeline.png)
 ![Top artists sized by how much you played them](docs/img/top.png)
 ![Minutes month by month and by year](docs/img/years.png)
 ![Searchable list of every play](docs/img/ledger.png)
+![Where your history comes from, with the guide to Spotify’s download](docs/img/sources.png)
 
 ## Download
 
@@ -80,7 +89,7 @@ The same play reported by two sources is counted once.
 
 ## Questions
 
-**Does it need Spotify Premium or a Spotify login?** Runout never asks for your Spotify login.
+**Does it need Spotify Premium or a Spotify login?** No. Counting, history and the playback buttons need neither. Only searching and starting songs from inside Runout needs Premium, and you then sign in on Spotify's own page; Runout never sees your password.
 
 **Which players work live?** Windows and Linux: Spotify, spotifast, Rustify and ncspot, as far as they announce themselves to the system. macOS: the Spotify app. The browser web player is not picked up live. Live counting has been confirmed by hand on Windows, with the official app and third-party players; please [report](https://github.com/Kamel21211/runout/issues) how it behaves on macOS and Linux.
 
