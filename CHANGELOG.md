@@ -2,7 +2,7 @@
 
 ## 1.2.3
 
-- A new version is announced within 15 minutes, instead of up to 6 hours, while Runout is open.
+- A new version is announced within an hour, instead of up to 6 hours, while Runout is open.
 
 ## 1.2.2
 
