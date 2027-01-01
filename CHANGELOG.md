@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.3
+
+- A new version is announced within 15 minutes, instead of up to 6 hours, while Runout is open.
+
 ## 1.2.2
 
 - Linking Spotify now records plays from your other devices right away; untick the box on Sources to stop.
