@@ -24,6 +24,8 @@ pub struct Seen {
 const CROSS_SOURCE_MS: i64 = 5 * 60_000;
 /// One service reporting a song twice this close together is one play.
 const DOUBLE_REPORT_MS: i64 = 30_000;
+/// Two readers of Spotify's own list give one play the same end, give or take rounding.
+const SAME_END_MS: i64 = 2_000;
 
 /// A listen placed at its start time, whichever way it was stamped.
 struct Entry<'a> {
@@ -115,7 +117,14 @@ fn first_artists(listens: &[Listen]) -> Vec<Listen> {
 
 /// `listens` and `live` are oldest first. `covered` is the span of Spotify's own files.
 pub fn derive(listens: &[Listen], live: &[Seen], covered: Option<(i64, i64)>) -> Vec<Play> {
-    let listens = first_artists(listens);
+    let mut listens = first_artists(listens);
+    // Dropped before placing: a second copy would be pushed after the first and look like a replay.
+    listens.dedup_by(|later, first| {
+        later.end_stamped
+            && first.end_stamped
+            && later.at - first.at <= SAME_END_MS
+            && later.track.eq_ignore_ascii_case(&first.track)
+    });
     let entries = merge(place(&listens));
     entries
         .iter()

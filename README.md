@@ -81,6 +81,7 @@ To bring in your past and your phone, follow the [tutorial](https://kamel21211.g
 |---|---|---|---|
 | Windows media controls, Linux MPRIS or macOS AppleScript | Plays on this computer while Runout runs | Measured | None |
 | Spotify data download | Everything up to the day Spotify made the files | Measured by Spotify | Request the files, up to 30 days' wait |
+| Spotify account (optional) | Plays from any device, the last 50 at each check | Estimated from song length | **Premium** and your own free Spotify app |
 | [ListenBrainz](https://listenbrainz.org) | Plays from any device after you connect it | Estimated from song length | Free account and token |
 | [Last.fm](https://www.last.fm) (optional) | Your whole scrobble history, from any device | Estimated from song length | **Last.fm Pro**, username and API key |
 | CSV file (Last.fm export or your own) | Whatever the file holds | Estimated from song length | Columns for time, artist and track |

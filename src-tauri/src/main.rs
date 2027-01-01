@@ -11,6 +11,7 @@ mod model;
 mod player;
 mod service;
 mod spotify;
+mod spotify_sync;
 mod stats;
 mod sync;
 mod synced;
@@ -145,6 +146,8 @@ fn main() {
             spotify::search_spotify,
             spotify::play_uri,
             spotify::play_song,
+            spotify_sync::spotify_sync_status,
+            spotify_sync::set_spotify_sync,
             insights::get_insights,
             insights::get_comparison,
             updater::check_update,

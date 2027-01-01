@@ -232,3 +232,4 @@ button.play-song { border: 0; padding: 0 6px; font-size: 12px; line-height: 1.6;
   .facts div { padding-block: 7px 8px; }
   .facts dd { font-size: 26px; }
 }
+#spotify-sync-line p { font-size: 11px; margin-top: 4px; }

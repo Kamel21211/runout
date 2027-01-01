@@ -51,6 +51,14 @@ const Play = (() => {
     $('spotify-unlinked').hidden = linked;
     $('spotify-connect').hidden = linked;
     $('spotify-line').hidden = !linked;
+    await refreshSync();
+  }
+
+  async function refreshSync() {
+    const sync = await invoke('spotify_sync_status');
+    $('spotify-sync-line').hidden = !sync.linked;
+    $('spotify-sync').checked = sync.on;
+    $('spotify-sync-note').textContent = sync.note;
   }
 
   function attach() {
@@ -85,6 +93,23 @@ const Play = (() => {
       await invoke('disconnect_spotify');
       await refresh();
     }));
+    $('spotify-sync').addEventListener('change', async () => {
+      const box = $('spotify-sync');
+      box.disabled = true;
+      $('spotify-sync-note').textContent = box.checked ? 'If your browser opens, approve the new permission there…' : '';
+      try {
+        await invoke('set_spotify_sync', { on: box.checked });
+        await refreshSync();
+      } catch (error) {
+        box.checked = false;
+        $('spotify-sync-note').textContent = String(error);
+      }
+      box.disabled = false;
+    });
+    // The note changes in the background.
+    $('tabs').addEventListener('click', (event) => {
+      if (event.target.closest('[data-go=sources]')) safely(refreshSync)();
+    });
     safely(refresh)();
   }
 

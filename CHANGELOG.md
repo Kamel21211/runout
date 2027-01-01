@@ -2,6 +2,7 @@
 
 ## 1.2.1
 
+- Plays from your phone and other devices can come straight from Spotify, without ListenBrainz (needs a linked account; Spotify only offers the last 50).
 - The app uses the whole window width, and the lifetime number fills the line.
 
 ## 1.2.0

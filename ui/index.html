@@ -179,6 +179,10 @@
       <div class="notes">
       <p>Closing the window keeps Runout counting from the tray. Your history is stored only on this PC.</p>
       <p id="spotify-line" hidden>Spotify is linked for playing. <button type="button" class="link" id="spotify-disconnect">Disconnect Spotify</button></p>
+      <div id="spotify-sync-line" hidden>
+        <label class="toggle"><input type="checkbox" id="spotify-sync"> Also record plays from my phone and other devices</label>
+        <p>Private, straight from Spotify. It only offers your last 50 plays, so a long time with this PC off loses some. Minutes are estimates. <span id="spotify-sync-note" role="status"></span></p>
+      </div>
       <p id="synced-line" hidden><span id="synced-text"></span> Minutes for synced plays are estimated from song length. <button type="button" class="link" id="disconnect">Disconnect ListenBrainz</button></p>
       <p id="lastfm-line" hidden><span id="lastfm-text"></span> <button type="button" class="link" id="lastfm-disconnect">Disconnect Last.fm</button></p>
       <p>“Add Spotify files” also takes a CSV of plays, such as a Last.fm export.</p>

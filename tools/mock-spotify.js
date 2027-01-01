@@ -17,7 +17,8 @@ http.createServer((request, response) => {
       const back = `${url.searchParams.get('redirect_uri')}?code=testcode&state=${url.searchParams.get('state')}`;
       response.writeHead(302, { Location: back });
       response.end();
-    } else if (url.pathname === '/api/token') send(200, { access_token: 'test-access', refresh_token: 'test-refresh', expires_in: 3600 });
+    } else if (url.pathname === '/api/token') send(200, { access_token: 'test-access', refresh_token: 'test-refresh', expires_in: 3600, scope: 'user-modify-playback-state user-read-playback-state user-read-recently-played' });
+    else if (url.pathname === '/v1/me/player/recently-played') send(200, { items: [{ played_at: new Date(Date.now() - 600000).toISOString(), track: { ...song, duration_ms: 177000 } }] });
     else if (url.pathname === '/v1/search') send(200, { tracks: { items: [song] } });
     else if (url.pathname === '/v1/me/player/devices') send(200, { devices: [{ id: 'test-pc', type: 'Computer', is_active: false, is_restricted: false }] });
     // The first try has no active device, as after a fresh start.

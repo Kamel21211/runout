@@ -19,7 +19,7 @@ use tauri_plugin_opener::OpenerExt;
 const SETTING: &str = "spotify";
 const ACCOUNTS: &str = "https://accounts.spotify.com";
 const API: &str = "https://api.spotify.com";
-const SCOPES: &str = "user-modify-playback-state user-read-playback-state";
+const SCOPES: &str = "user-modify-playback-state user-read-playback-state user-read-recently-played";
 const TIMEOUT: Duration = Duration::from_secs(15);
 const SIGN_IN_TIMEOUT: Duration = Duration::from_secs(180);
 /// Renew a little early so a request never travels with a token about to expire.
@@ -33,6 +33,9 @@ struct Account {
     access: String,
     refresh: String,
     expires_at: i64,
+    /// What the user agreed to; empty for a sign-in saved before it was kept.
+    #[serde(default)]
+    scope: String,
 }
 
 #[derive(Serialize)]
@@ -152,6 +155,7 @@ fn account_from(client_id: &str, reply: &Value, old_refresh: Option<&str>) -> Re
         access: text("access_token").context("Spotify sent no token")?.into(),
         refresh: text("refresh_token").or(old_refresh).context("Spotify sent no refresh token")?.into(),
         expires_at: crate::player::now_ms() + reply["expires_in"].as_i64().unwrap_or(3600) * 1000,
+        scope: text("scope").unwrap_or_default().into(),
     })
 }
 
@@ -180,7 +184,10 @@ fn fresh(state: &AppState) -> Result<Account> {
         bail!("the sign-in expired; connect Spotify again under Sources");
     }
     ensure!(status == 200, "Spotify refused to renew the sign-in ({status})");
-    let renewed = account_from(&account.client_id, &reply, Some(&account.refresh))?;
+    let mut renewed = account_from(&account.client_id, &reply, Some(&account.refresh))?;
+    if renewed.scope.is_empty() {
+        renewed.scope = account.scope;
+    }
     save(state, Some(&renewed))?;
     Ok(renewed)
 }
@@ -311,6 +318,21 @@ fn connect(app: &AppHandle, state: &AppState, client_id: &str) -> Result<()> {
     ])?;
     ensure!(status == 200, "Spotify did not accept the sign-in ({status}); check the Client ID");
     save(state, Some(&account_from(client_id, &reply, None)?))
+}
+
+/// None when no account is linked.
+pub fn permitted(state: &AppState, permission: &str) -> Result<Option<bool>> {
+    Ok(load(state)?.map(|account| account.scope.split_whitespace().any(|s| s == permission)))
+}
+
+/// Signs in again with the same developer app.
+pub fn reconnect(app: &AppHandle, state: &AppState) -> Result<()> {
+    let account = load(state)?.context("connect Spotify under Sources first")?;
+    connect(app, state, &account.client_id)
+}
+
+pub fn recently_played(state: &AppState) -> Result<(u16, Value)> {
+    get(&fresh(state)?.access, "/v1/me/player/recently-played?limit=50")
 }
 
 type Shared<'a> = State<'a, Arc<AppState>>;

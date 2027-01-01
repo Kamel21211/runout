@@ -2,6 +2,7 @@
 
 use crate::db::Db;
 use crate::lastfm;
+use crate::spotify_sync;
 use crate::lastfm_sync::{self, LastfmStatus};
 use crate::listenbrainz::{self, Account};
 use crate::sync::{self, SyncStatus};
@@ -110,6 +111,8 @@ pub fn start(app: &AppHandle) -> anyhow::Result<()> {
     std::thread::spawn(move || track_forever(handle, shared, asked));
     let (handle, shared) = (app.clone(), state.clone());
     std::thread::spawn(move || sync::run(handle, shared, woken));
+    let (handle, shared) = (app.clone(), state.clone());
+    std::thread::spawn(move || spotify_sync::run(handle, shared));
     let (handle, shared) = (app.clone(), state.clone());
     std::thread::spawn(move || lastfm_sync::run(handle, shared, lastfm_woken));
     // A separate database for tests never picks up real downloads.
