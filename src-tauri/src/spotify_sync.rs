@@ -95,6 +95,13 @@ fn status(state: &AppState) -> Result<Status> {
     })
 }
 
+/// Turns recording on and reads what Spotify has right away.
+pub fn enable(app: &AppHandle, state: &AppState) -> Result<()> {
+    lock(&state.db).set_setting(SETTING, Some("on"))?;
+    check(app, state);
+    Ok(())
+}
+
 fn switch(app: &AppHandle, state: &AppState, on: bool) -> Result<()> {
     if on {
         // An account linked before this existed has to agree to one more thing.
@@ -102,8 +109,7 @@ fn switch(app: &AppHandle, state: &AppState, on: bool) -> Result<()> {
             spotify::reconnect(app, state)?;
             ensure!(spotify::permitted(state, PERMISSION)? == Some(true), "Spotify did not grant the permission");
         }
-        lock(&state.db).set_setting(SETTING, Some("on"))?;
-        check(app, state);
+        enable(app, state)?;
     } else {
         lock(&state.db).set_setting(SETTING, None)?;
         lock(&NOTE).clear();

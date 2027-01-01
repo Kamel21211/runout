@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.2
+
+- Linking Spotify now records plays from your other devices right away; untick the box on Sources to stop.
+
 ## 1.2.1
 
 - Plays from your phone and other devices can come straight from Spotify, without ListenBrainz (needs a linked account; Spotify only offers the last 50).

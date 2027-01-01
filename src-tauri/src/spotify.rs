@@ -348,7 +348,9 @@ pub fn spotify_linked(state: Shared) -> Result<bool, String> {
 
 #[tauri::command(async)]
 pub fn connect_spotify(app: AppHandle, state: Shared, client_id: String) -> Result<(), String> {
-    connect(&app, &state, &client_id).map_err(text)
+    connect(&app, &state, &client_id).map_err(text)?;
+    // Recording other devices is on from the start; the box on Sources turns it off.
+    crate::spotify_sync::enable(&app, &state).map_err(text)
 }
 
 #[tauri::command(async)]
